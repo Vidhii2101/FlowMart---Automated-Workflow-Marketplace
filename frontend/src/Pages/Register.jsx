@@ -1,70 +1,273 @@
+import {
+  UserRoundPlus,
+  UserRound,
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  ArrowRight,
+} from "lucide-react";
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import api from "../Services/api";
-function Register() {
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import Navbar from "../Components/Navbar";
+
+export default function Register() {
+  const navigate = useNavigate();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [agreeTerms, setAgreeTerms] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const handleRegister = async (e) => {
     e.preventDefault();
 
+    setError("");
+    setSuccess("");
+
+    if (!name || !email || !password || !confirmPassword) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (!agreeTerms) {
+      setError("Please agree to the Terms & Conditions.");
+      return;
+    }
+
     try {
-     const response = await api.post("/auth/register", {
-  name,
-  email,
-  password,
-});
+      setLoading(true);
 
-      alert(response.data.message);
+      await axios.post("http://localhost:8000/auth/register", {
+        name,
+        email,
+        password,
+      });
 
-      setName("");
-      setEmail("");
-      setPassword("");
-    } catch (error) {
-      alert(error.response?.data?.detail || "Registration failed");
+      setSuccess("Account created successfully!");
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1200);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          "Unable to connect to the server."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div>
-      <h2>FlowMart Registration</h2>
+    <>
+      <Navbar />
 
-      <form onSubmit={handleRegister}>
-        <input
-          type="text"
-          placeholder="Enter Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+      <main className="min-h-[calc(100vh-64px)] bg-flowdark flex items-center justify-center px-4 py-12">
 
-        <br /><br />
+        <div className="w-full max-w-[450px]">
 
-        <input
-          type="email"
-          placeholder="Enter Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+          <div className="bg-flowdark-card border border-flowdark-border rounded-2xl p-9 shadow-glow-sm">
+            {/* Icon */}
+            <div className="flex justify-center mb-3">
+              <div className="w-11 h-11 rounded-xl border border-flowlime/30 bg-flowlime/10 flex items-center justify-center">
+                <UserRoundPlus className="w-6 h-6 text-flowlime" />
+              </div>
+            </div>
 
-        <br /><br />
+            {/* Heading */}
+            <div className="text-center mb-6">
+              <h1 className="text-[22px] font-bold text-white">
+                Create Account
+              </h1>
 
-        <input
-          type="password"
-          placeholder="Enter Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+              <p className="mt-2 text-[12px] text-flowdark-muted">
+                Join FlowMart today to explore and purchase workflows
+              </p>
+            </div>
 
-        <br /><br />
+            {/* Error */}
+            {error && (
+              <div className="mb-4 px-3 py-2 rounded-lg border border-red-500/30 bg-red-500/10 text-[11px] text-red-400">
+                {error}
+              </div>
+            )}
 
-        <button type="submit">Register</button>
-      </form>
-      <p>
-  Already have an account? <Link to="/login">Login</Link>
-</p>
-    </div>
+            {/* Success */}
+            {success && (
+              <div className="mb-4 px-3 py-2 rounded-lg border border-flowlime/30 bg-flowlime/10 text-[11px] text-flowlime">
+                {success}
+              </div>
+            )}
+
+            <form onSubmit={handleRegister}>
+
+              {/* Full Name */}
+              <div className="mb-4">
+                <label className="block text-[12px] font-semibold text-flowdark-text mb-2">
+                  Full Name
+                </label>
+
+                <div className="relative">
+                  <UserRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-flowdark-muted" />
+
+                  <input
+                    type="text"
+                    placeholder="Enter your full name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full h-11 bg-black border border-flowdark-border rounded-lg pl-10 pr-3 text-[12px] text-white placeholder:text-flowdark-muted outline-none focus:border-flowlime/50"
+                  />
+                </div>
+              </div>
+
+              {/* Email */}
+              <div className="mb-4">
+                <label className="block text-[12px] font-semibold text-flowdark-text mb-2">
+                  Email Address
+                </label>
+
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-flowdark-muted" />
+
+                  <input
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full h-11 bg-black border border-flowdark-border rounded-lg pl-10 pr-3 text-[12px] text-white placeholder:text-flowdark-muted outline-none focus:border-flowlime/50"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div className="mb-4">
+                <label className="block text-[12px] font-semibold text-flowdark-text mb-2">
+                  Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-flowdark-muted" />
+
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Create password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full h-11 bg-black border border-flowdark-border rounded-lg pl-10 pr-10 text-[12px] text-white placeholder:text-flowdark-muted outline-none focus:border-flowlime/50"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-flowdark-muted hover:text-flowlime"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm Password */}
+              <div className="mb-4">
+                <label className="block text-[12px] font-semibold text-flowdark-text mb-2">
+                  Confirm Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-flowdark-muted" />
+
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Confirm password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full h-11 bg-black border border-flowdark-border rounded-lg pl-10 pr-10 text-[12px] text-white placeholder:text-flowdark-muted outline-none focus:border-flowlime/50"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowConfirmPassword(!showConfirmPassword)
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-flowdark-muted hover:text-flowlime"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Terms */}
+              <label className="flex items-center gap-2 mb-4 text-[12px] text-flowdark-textSecondary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  className="w-3 h-3 accent-flowlime"
+                />
+
+                <span>
+                  I agree to the{" "}
+                  <a
+                    href="#terms"
+                    className="text-flowlime hover:text-flowlime-hover"
+                  >
+                    Terms & Conditions
+                  </a>
+                </span>
+              </label>
+
+              {/* Register */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-11 bg-flowlime hover:bg-flowlime-hover disabled:opacity-60 text-flowdark rounded-lg text-[12px] font-bold shadow-glow-sm flex items-center justify-center gap-2"
+              >
+                {loading ? "Creating Account..." : "Register"}
+
+                {!loading && (
+                  <ArrowRight className="w-4 h-4" />
+                )}
+              </button>
+            </form>
+
+            {/* Login */}
+            <p className="text-center text-[12px] text-flowdark-muted mt-5">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="text-flowlime font-semibold hover:text-flowlime-hover"
+              >
+                Login
+              </Link>
+            </p>
+
+          </div>
+        </div>
+      </main>
+    </>
   );
 }
-
-export default Register;
