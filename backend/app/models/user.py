@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String
-from backend.app.database.Connection import Base
+from ..database.connection import Base
 
 
 class User(Base):

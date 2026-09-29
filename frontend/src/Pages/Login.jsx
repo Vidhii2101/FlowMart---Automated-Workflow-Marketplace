@@ -8,7 +8,7 @@ import {
   EyeOff,
   ArrowRight,
 } from "lucide-react";
-import axios from "axios";
+import api from "../Services/api";
 import Navbar from "../Components/Navbar";
 
 export default function Login() {
@@ -35,14 +35,10 @@ export default function Login() {
 
     try {
       setLoading(true);
-
-      const response = await axios.post(
-        "http://localhost:8000/auth/login",
-        {
-          email,
-          password,
-        }
-      );
+const response = await api.post("/auth/login", {
+  email,
+  password,
+});
 
       const { access_token, user } = response.data;
 

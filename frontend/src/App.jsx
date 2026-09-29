@@ -7,6 +7,10 @@ import Register from "./Pages/Register";
 import ForgotPassword from "./Pages/ForgotPassword";
 import WorkflowDetails from "./Pages/WokFlowDetails";
 
+import BuyerDashboard from "./Pages/BuyerDashBoard";
+import AdminDashboard from "./Pages/AdminDashboard";
+import ProtectedRoute from "./Components/ProtectedRoute";
+
 function App() {
   return (
     <BrowserRouter>
@@ -17,6 +21,22 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/workflow/:id" element={<WorkflowDetails />} />
+        
+        <Route path="/dashboard" element={
+          <ProtectedRoute role="buyer">
+      <BuyerDashboard />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/dashboard"
+  element={
+    <ProtectedRoute role="admin">
+      <AdminDashboard />
+    </ProtectedRoute>
+  }
+/>
       </Routes>
     </BrowserRouter>
   );
