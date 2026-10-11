@@ -2,13 +2,16 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, Mail, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "../Components/Navbar";
+import api from "../Services/api";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
@@ -19,7 +22,25 @@ export default function ForgotPassword() {
       return;
     }
 
-    setSubmitted(true);
+    try {
+      const response = await api.post("/auth/forgot-password", { email });
+      setResetToken(response.data.demo_token || "");
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Unable to create reset request.");
+    }
+  };
+
+  const handleReset = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post("/auth/reset-password", { token: resetToken, password: newPassword });
+      setSubmitted(true);
+      setResetToken("");
+      setNewPassword("");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Unable to reset password.");
+    }
   };
 
   return (
@@ -104,6 +125,15 @@ export default function ForgotPassword() {
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
+
+            {resetToken && (
+              <form onSubmit={handleReset} className="mt-5 border-t border-flowdark-border pt-5">
+                <p className="text-xs text-flowlime mb-3">Demo reset token generated. Enter a new password.</p>
+                <input value={resetToken} readOnly className="w-full mb-3 h-10 bg-black border border-flowdark-border rounded-lg px-3 text-xs text-white" />
+                <input required minLength={8} type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password" className="w-full mb-3 h-10 bg-black border border-flowdark-border rounded-lg px-3 text-sm text-white" />
+                <button className="w-full h-10 bg-flowlime text-flowdark rounded-lg text-sm font-bold">Set New Password</button>
+              </form>
+            )}
 
             {/* Back to Login */}
             <div className="mt-6 text-center">

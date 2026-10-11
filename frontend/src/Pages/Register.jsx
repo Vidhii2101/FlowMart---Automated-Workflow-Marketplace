@@ -10,7 +10,7 @@ import {
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../Services/api";
 import Navbar from "../Components/Navbar";
 
 export default function Register() {
@@ -54,7 +54,7 @@ export default function Register() {
     try {
       setLoading(true);
 
-      await axios.post("http://localhost:8000/auth/register", {
+      await api.post("/auth/register", {
         name,
         email,
         password,

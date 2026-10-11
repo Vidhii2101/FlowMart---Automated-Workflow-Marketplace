@@ -20,6 +20,8 @@ def get_current_user(
             detail="Invalid or expired token",
         )
 
+    if "user_id" not in payload or "role" not in payload:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token claims")
     return payload
 
 

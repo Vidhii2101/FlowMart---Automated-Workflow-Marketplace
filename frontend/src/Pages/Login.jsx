@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   UserRound,
@@ -21,6 +21,35 @@ export default function Login() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = () => {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+          callback: async (response) => {
+            try {
+              setLoading(true);
+              const result = await api.post("/auth/google", { credential: response.credential });
+              const storage = rememberMe ? localStorage : sessionStorage;
+              storage.setItem("access_token", result.data.access_token);
+              storage.setItem("user", JSON.stringify(result.data.user));
+              navigate(result.data.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
+            } catch (err) {
+              setError(err.response?.data?.detail || "Google sign-in failed.");
+            } finally {
+              setLoading(false);
+            }
+          },
+        });
+      }
+    };
+    document.head.appendChild(script);
+    return () => document.head.removeChild(script);
+  }, [navigate, rememberMe]);
 
   // Normal Login
   const handleLogin = async (e) => {
@@ -67,12 +96,11 @@ const response = await api.post("/auth/login", {
 
   // Google Login
   const handleGoogleLogin = () => {
-    alert("Google login will be connected next.");
-  };
-
-  // GitHub Login
-  const handleGithubLogin = () => {
-    alert("GitHub login will be connected next.");
+    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID || !window.google?.accounts?.id) {
+      setError("Google sign-in is not configured yet.");
+      return;
+    }
+    window.google.accounts.id.prompt();
   };
 
   return (
@@ -219,7 +247,7 @@ const response = await api.post("/auth/login", {
             </div>
 
             {/* Social Login Buttons */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
 
               {/* Google */}
               <button
@@ -255,25 +283,6 @@ const response = await api.post("/auth/login", {
                 </svg>
 
                 Continue with Google
-              </button>
-
-              {/* GitHub */}
-              <button
-                type="button"
-                onClick={handleGithubLogin}
-                className="h-10 bg-black border border-flowdark-border hover:border-flowlime/50 rounded-lg text-[12px] font-semibold text-white flex items-center justify-center gap-2 transition-colors"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="white"
-                  aria-hidden="true"
-                >
-                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.17c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.27-1.69-1.27-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.33.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.27-5.23-5.67 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.15 1.17A10.9 10.9 0 0 1 12 5.89c.97 0 1.95.13 2.86.38 2.19-1.48 3.15-1.17 3.15-1.17.62 1.57.23 2.73.11 3.02.73.8 1.18 1.82 1.18 3.07 0 4.41-2.69 5.37-5.25 5.65.41.35.78 1.04.78 2.1v3.11c0 .3.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-                </svg>
-
-                Continue with GitHub
               </button>
 
             </div>

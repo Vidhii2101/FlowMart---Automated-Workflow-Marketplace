@@ -39,6 +39,11 @@
 
 @layer components {
 
+  /* Keep authenticated-user actions grouped at the far right of buyer headers. */
+  header button.relative {
+    margin-left: auto;
+  }
+
   /* =========================
      GLOBAL FLOWMART GLOW
      ========================= */

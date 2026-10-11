@@ -1,8 +1,37 @@
 import { ArrowLeft, CheckCircle, ShoppingCart } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import api from "../Services/api";
 import Navbar from "../Components/Navbar";
 
 export default function WorkflowDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [workflow, setWorkflow] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    api.get(`/workflows/${id}`)
+      .then((response) => setWorkflow(response.data))
+      .catch((err) => setError(err.response?.data?.detail || "Unable to load workflow."))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  const purchaseWorkflow = async () => {
+    try {
+      const response = await api.post(`/orders/workflows/${id}/purchase`);
+      setMessage(`Purchase completed. Order #${response.data.id} is ready.`);
+    } catch (err) {
+      if (err.response?.status === 401) navigate("/login");
+      else setError(err.response?.data?.detail || "Unable to purchase workflow.");
+    }
+  };
+
+  if (loading) return <div className="min-h-screen bg-flowdark text-white flex items-center justify-center">Loading workflow...</div>;
+  if (!workflow) return <div className="min-h-screen bg-flowdark text-red-400 flex items-center justify-center">{error || "Workflow not found"}</div>;
+
   return (
     <div className="min-h-screen bg-flowdark text-flowdark-text">
       <Navbar />
@@ -34,13 +63,11 @@ export default function WorkflowDetails() {
               </span>
 
               <h1 className="text-3xl sm:text-4xl font-bold text-white mt-3">
-                Gmail to Google Drive
+                {workflow.name}
               </h1>
 
               <p className="mt-4 text-sm leading-7 text-flowdark-textSecondary">
-                Automatically save email attachments from Gmail to a selected
-                Google Drive folder. This workflow helps reduce repetitive
-                manual file-saving tasks.
+                {workflow.description}
               </p>
 
               {/* How it works */}
@@ -51,20 +78,9 @@ export default function WorkflowDetails() {
 
                 <div className="space-y-3">
 
-                  <Step
-                    number="1"
-                    text="A new email arrives in your Gmail account."
-                  />
-
-                  <Step
-                    number="2"
-                    text="The workflow checks the email for attachments."
-                  />
-
-                  <Step
-                    number="3"
-                    text="The attachment is automatically saved to Google Drive."
-                  />
+                  <Step number="1" text="Connect the required trigger and account." />
+                  <Step number="2" text="Configure the workflow inputs for your use case." />
+                  <Step number="3" text="Run the workflow and monitor the result." />
 
                 </div>
               </div>
@@ -77,8 +93,7 @@ export default function WorkflowDetails() {
 
                 <div className="space-y-3">
                   <Feature text="Ready-to-use automation workflow" />
-                  <Feature text="Gmail integration" />
-                  <Feature text="Google Drive integration" />
+                  <Feature text={`${workflow.category} automation`} />
                   <Feature text="Easy setup instructions" />
                 </div>
               </div>
@@ -96,17 +111,20 @@ export default function WorkflowDetails() {
               </p>
 
               <div className="text-3xl font-bold text-flowlime mt-2">
-                $9
+                ₹{Number(workflow.price).toFixed(2)}
               </div>
 
               <p className="text-xs text-flowdark-muted mt-2">
                 One-time purchase
               </p>
 
-              <button className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+              <button onClick={purchaseWorkflow} className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
                 <ShoppingCart className="w-4 h-4" />
                 Purchase Workflow
               </button>
+
+              {message && <p className="mt-4 text-xs text-flowlime">{message}</p>}
+              {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
 
               <div className="border-t border-flowdark-border mt-6 pt-5">
                 <p className="text-xs text-flowdark-textSecondary">

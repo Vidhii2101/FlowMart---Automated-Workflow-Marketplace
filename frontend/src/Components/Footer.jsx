@@ -1,7 +1,19 @@
 import { Link } from "react-router-dom";
 import { Send, Zap } from "lucide-react";
+import { useState } from "react";
+import api from "../Services/api";
 
 export default function Footer() {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const subscribe = async (event) => {
+    event.preventDefault();
+    if (!email) return;
+    await api.post("/newsletter/subscribe", { email });
+    setSubscribed(true);
+  };
+
   return (
     <footer className="border-t border-flowdark-border bg-flowdark-surface">
 
@@ -132,22 +144,25 @@ export default function Footer() {
               workflows and templates.
             </p>
 
-            <div className="mt-3 flex items-center border border-flowdark-border rounded-lg overflow-hidden bg-black">
+            <form onSubmit={subscribe} className="mt-3 flex items-center border border-flowdark-border rounded-lg overflow-hidden bg-black">
 
               <input
                 type="email"
                 placeholder="Enter your email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 className="flex-1 min-w-0 bg-transparent px-3 py-2 text-[10px] text-white placeholder:text-flowdark-muted outline-none"
               />
 
               <button
-                type="button"
+                type="submit"
                 className="mr-1 w-7 h-7 rounded-md bg-flowlime flex items-center justify-center text-flowdark hover:bg-flowlime-hover transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
 
-            </div>
+            </form>
+            {subscribed && <p className="mt-2 text-[10px] text-flowlime">You are subscribed.</p>}
 
           </div>
 
