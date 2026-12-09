@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
-from .database.connection import engine, Base, SessionLocal
+from .database.connection import SessionLocal
 from .core.config import settings
 from .models.user import User
 from .routes.auth import router as auth_router
@@ -18,7 +18,8 @@ from .models import Order, PasswordResetToken, NewsletterSubscription
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    # Tables are created by the SQL files in migrations/.
+    # Run `python migrations/migrate.py` before starting the server.
     db = SessionLocal()
     try:
         seed_admin(db)
