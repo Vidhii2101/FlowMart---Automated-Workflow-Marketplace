@@ -64,10 +64,10 @@ export default function BuyerDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#070c0c] text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <div className="pointer-events-none fixed inset-0 overflow-hidden"><div className="absolute -right-40 -top-44 h-[620px] w-[900px] rounded-full bg-flowlime/10 blur-[120px]" /><div className="absolute left-1/3 top-[28rem] h-80 w-80 rounded-full bg-emerald-500/5 blur-[100px]" /></div>
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-white/10 bg-[#0b1111]/95 px-4 py-5 backdrop-blur-xl transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 bg-white/95 px-4 py-5 backdrop-blur-xl transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-3"><Link to="/dashboard" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-flowlime text-black shadow-[0_0_24px_rgba(183,255,60,.3)]"><Zap className="h-6 w-6 fill-current" /></span><span><span className="block text-xl font-black tracking-tight">FLOW<span className="text-flowlime">MART</span></span><span className="block text-[10px] uppercase tracking-[.28em] text-slate-400">User portal</span></span></Link><button onClick={() => setSidebarOpen(false)} className="text-slate-400 lg:hidden" aria-label="Close menu"><X size={20} /></button></div>
           <nav className="mt-10 space-y-2">{navItems.map(({ label, icon: Icon, to }) => { const active = label === "Dashboard" && location.pathname === "/dashboard" && !location.hash; return <Link key={label} to={to} onClick={() => setSidebarOpen(false)} className={`group flex items-center gap-4 rounded-xl px-4 py-3 text-sm transition ${active ? "border border-flowlime/70 bg-flowlime/15 font-semibold text-white shadow-[0_0_22px_rgba(183,255,60,.12)]" : "text-slate-300 hover:bg-white/5 hover:text-flowlime"}`}><Icon size={21} className={active ? "text-flowlime" : "text-slate-300 group-hover:text-flowlime"} />{label}</Link>; })}<button onClick={logout} className="group flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left text-sm text-slate-300 transition hover:bg-red-500/10 hover:text-red-300"><LogOut size={21} /> Logout</button></nav>

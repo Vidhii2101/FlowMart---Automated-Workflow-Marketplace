@@ -24,8 +24,8 @@ export default function BuyerPageLayout({ title, description, children }) {
   ];
   const logout = () => { localStorage.clear(); sessionStorage.clear(); navigate("/login"); };
 
-  return <div className="min-h-screen bg-[#070c0c] text-white">
-    <aside className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-white/10 bg-[#0b1111]/95 px-4 py-5 backdrop-blur-xl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+  return <div className="min-h-screen bg-slate-50 text-slate-900">
+    <aside className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 bg-white/95 px-4 py-5 backdrop-blur-xl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between px-3"><Link to="/dashboard" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-flowlime text-black"><Zap className="h-6 w-6 fill-current" /></span><span><span className="block text-xl font-black">FLOW<span className="text-flowlime">MART</span></span><span className="block text-[10px] uppercase tracking-[.28em] text-slate-400">User portal</span></span></Link><button onClick={() => setOpen(false)} className="lg:hidden"><X size={20} /></button></div>
         <nav className="mt-10 space-y-2">{items.map(([label, Icon, path]) => { const active = location.pathname === path; return <Link key={label} to={path} onClick={() => setOpen(false)} className={`flex items-center gap-4 rounded-xl px-4 py-3 text-sm transition ${active ? "border border-flowlime/70 bg-flowlime/15 font-semibold" : "text-slate-300 hover:bg-white/5 hover:text-flowlime"}`}><Icon size={20} className={active ? "text-flowlime" : ""} />{label}</Link>; })}<button onClick={logout} className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left text-sm text-slate-300 hover:bg-red-500/10 hover:text-red-300"><LogOut size={20} />Logout</button></nav>
@@ -39,4 +39,4 @@ export default function BuyerPageLayout({ title, description, children }) {
   </div>;
 }
 
-export function Panel({ children, className = "" }) { return <div className={`rounded-2xl border border-white/15 bg-[#0e1516]/85 p-5 shadow-2xl ${className}`}>{children}</div>; }
+export function Panel({ children, className = "" }) { return <div className={`rounded-2xl border border-slate-200 bg-white/85 p-5 shadow-xl ${className}`}>{children}</div>; }

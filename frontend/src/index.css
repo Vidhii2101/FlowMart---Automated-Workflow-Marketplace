@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   * {
@@ -13,8 +13,8 @@
 
   body {
     margin: 0;
-    background-color: #0B0B0B;
-    color: #F4F4F5;
+    background-color: #FFFFFF;
+    color: #0F172A;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
   }
 
@@ -24,16 +24,16 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #121212;
+    background: #F1F5F9;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #27272a;
+    background: #BFDBFE;
     border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #3f3f46;
+    background: #60A5FA;
   }
 }
 
@@ -50,8 +50,8 @@
 
   .flow-glow {
     box-shadow:
-      0 0 15px rgba(183, 255, 60, 0.12),
-      0 0 35px rgba(183, 255, 60, 0.05);
+      0 0 15px rgba(37, 99, 235, 0.12),
+      0 0 35px rgba(37, 99, 235, 0.05);
   }
 
   .flow-glow-hover {
@@ -62,10 +62,10 @@
   }
 
   .flow-glow-hover:hover {
-    border-color: rgba(183, 255, 60, 0.45);
+    border-color: rgba(37, 99, 235, 0.45);
     box-shadow:
-      0 0 15px rgba(183, 255, 60, 0.18),
-      0 0 35px rgba(183, 255, 60, 0.08);
+      0 0 15px rgba(37, 99, 235, 0.18),
+      0 0 35px rgba(37, 99, 235, 0.08);
   }
 
   /* Lime buttons */
@@ -78,8 +78,8 @@
 
   .flow-button:hover {
     box-shadow:
-      0 0 15px rgba(183, 255, 60, 0.35),
-      0 0 30px rgba(183, 255, 60, 0.12);
+      0 0 15px rgba(37, 99, 235, 0.35),
+      0 0 30px rgba(37, 99, 235, 0.12);
   }
 
   .flow-button:active {
@@ -89,8 +89,8 @@
   /* Lime text */
   .flow-text-glow {
     text-shadow:
-      0 0 10px rgba(183, 255, 60, 0.35),
-      0 0 25px rgba(183, 255, 60, 0.12);
+      0 0 10px rgba(37, 99, 235, 0.35),
+      0 0 25px rgba(37, 99, 235, 0.12);
   }
 
   /* Inputs */
@@ -101,10 +101,10 @@
   }
 
   .flow-input:focus {
-    border-color: rgba(183, 255, 60, 0.6);
+    border-color: rgba(37, 99, 235, 0.6);
     box-shadow:
-      0 0 0 1px rgba(183, 255, 60, 0.2),
-      0 0 18px rgba(183, 255, 60, 0.1);
+      0 0 0 1px rgba(37, 99, 235, 0.2),
+      0 0 18px rgba(37, 99, 235, 0.1);
     outline: none;
   }
 
@@ -116,23 +116,71 @@
   }
 
   .flow-icon:hover {
-    border-color: rgba(183, 255, 60, 0.55);
+    border-color: rgba(37, 99, 235, 0.55);
     box-shadow:
-      0 0 12px rgba(183, 255, 60, 0.25);
+      0 0 12px rgba(37, 99, 235, 0.25);
   }
 }
 
 @layer utilities {
 
+  /* White and blue theme compatibility for legacy utility classes. */
+  .text-white {
+    color: #0f172a !important;
+  }
+
+  .bg-black {
+    background-color: #ffffff !important;
+  }
+
+  .bg-\[\#070c0c\] {
+    background-color: #f8fafc !important;
+  }
+
+  .bg-\[\#0b1111\] {
+    background-color: #ffffff !important;
+  }
+
+  .bg-\[\#091010\] {
+    background-color: rgba(255, 255, 255, 0.9) !important;
+  }
+
+  .bg-\[\#0e1516\] {
+    background-color: rgba(255, 255, 255, 0.85) !important;
+  }
+
+  .bg-\[\#101819\] {
+    background-color: #ffffff !important;
+  }
+
+  .bg-\[\#11191a\] {
+    background-color: #f8fafc !important;
+  }
+
+  [class*="bg-[#070c0c]"],
+  [class*="bg-[#0b1111]"],
+  [class*="bg-[#091010]"],
+  [class*="bg-[#0e1516]"],
+  [class*="bg-[#101718]"],
+  [class*="bg-[#101819]"],
+  [class*="bg-[#11191a]"] {
+    background-color: #ffffff !important;
+  }
+
+  .border-white\/10,
+  .border-white\/15 {
+    border-color: #e2e8f0 !important;
+  }
+
   .text-glow {
     text-shadow:
-      0 0 10px rgba(183, 255, 60, 0.35),
-      0 0 20px rgba(183, 255, 60, 0.18);
+      0 0 10px rgba(37, 99, 235, 0.35),
+      0 0 20px rgba(37, 99, 235, 0.18);
   }
 
   .border-glow {
     box-shadow:
-      0 0 15px rgba(183, 255, 60, 0.15),
-      0 0 30px rgba(183, 255, 60, 0.06);
+      0 0 15px rgba(37, 99, 235, 0.15),
+      0 0 30px rgba(37, 99, 235, 0.06);
   }
 }

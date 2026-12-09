@@ -9,32 +9,32 @@ export default {
     extend: {
       colors: {
         flowlime: {
-          DEFAULT: "#B7FF3C",
-          hover: "#a3ea2c",
-          light: "#c8ff66",
-          muted: "#8dbd28",
-          dim: "rgba(183, 255, 60, 0.12)",
+          DEFAULT: "#2563EB",
+          hover: "#1D4ED8",
+          light: "#60A5FA",
+          muted: "#64748B",
+          dim: "rgba(37, 99, 235, 0.12)",
         },
 
         flowdark: {
-          DEFAULT: "#0B0B0B",
-          surface: "#121212",
-          card: "#181818",
-          cardHover: "#1f1f1f",
-          border: "#27272a",
-          borderLight: "#3f3f46",
-          muted: "#71717a",
-          text: "#f4f4f5",
-          textSecondary: "#a1a1aa",
+          DEFAULT: "#FFFFFF",
+          surface: "#F8FAFC",
+          card: "#FFFFFF",
+          cardHover: "#EFF6FF",
+          border: "#DBEAFE",
+          borderLight: "#93C5FD",
+          muted: "#64748B",
+          text: "#0F172A",
+          textSecondary: "#475569",
         },
       },
 
       boxShadow: {
         "glow-lime":
-          "0 0 25px -5px rgba(183, 255, 60, 0.25)",
+          "0 0 25px -5px rgba(37, 99, 235, 0.25)",
 
         "glow-sm":
-          "0 0 15px -3px rgba(183, 255, 60, 0.2)",
+          "0 0 15px -3px rgba(37, 99, 235, 0.2)",
       },
 
       fontFamily: {
