@@ -11,6 +11,7 @@ import {
   Pencil,
   Trash2,
   Sparkles,
+  Mail,
 } from "lucide-react";
 
 import { useEffect, useState } from "react";
@@ -38,6 +39,7 @@ const [error, setError] = useState("");
 const [buyersError, setBuyersError] = useState("");
 const [orders, setOrders] = useState([]);
 const [orderStats, setOrderStats] = useState({ total_orders: 0, revenue: 0 });
+const [unreadMessages, setUnreadMessages] = useState(0);
 const [formOpen, setFormOpen] = useState(false);
 const [editingId, setEditingId] = useState(null);
 const [form, setForm] = useState({ name: "", description: "", category: "", price: "", prompt: "" });
@@ -93,7 +95,7 @@ const [saving, setSaving] = useState(false);
     setBuyersLoading(true);
     setBuyersError("");
 
-    const response = await api.get("/admin/buyers");
+    const response = await api.get("/admin/buyers", { params: { page_size: 10 } });
 
     setBuyers(response.data.buyers || []);
   } catch (err) {
@@ -110,10 +112,10 @@ const [saving, setSaving] = useState(false);
 const fetchOrders = async () => {
   try {
     const [ordersResponse, statsResponse] = await Promise.all([
-      api.get("/admin/orders"),
+      api.get("/admin/orders", { params: { page_size: 5 } }),
       api.get("/admin/orders/stats"),
     ]);
-    setOrders(ordersResponse.data);
+    setOrders(ordersResponse.data.items || []);
     setOrderStats(statsResponse.data);
   } catch (err) {
     console.error("Error fetching orders:", err);
@@ -123,6 +125,9 @@ useEffect(() => {
   fetchWorkflows();
   fetchBuyers();
   fetchOrders();
+  api.get("/admin/contact-messages", { params: { page_size: 1 } })
+    .then((res) => setUnreadMessages(res.data.unread || 0))
+    .catch(() => {});
 }, []);
 
 const openCreate = () => {
@@ -300,7 +305,7 @@ const saveWorkflow = async (event) => {
         </section>
 
         {/* Workflow Management */}
-        <section className="mb-10">
+        <section id="workflows" className="mb-10 scroll-mt-20">
 
           <div className="flex items-center justify-between mb-5">
 
@@ -443,7 +448,7 @@ const saveWorkflow = async (event) => {
       Registered Buyers
     </h2>
     <p className="text-sm text-flowdark-textSecondary mt-1">
-      View users registered on FlowMart.
+      The 10 most recent buyers. Open Manage Buyers below to see everyone.
     </p>
   </div>
 
@@ -511,10 +516,6 @@ const saveWorkflow = async (event) => {
               </p>
             </div>
 
-            <button onClick={fetchOrders} className="hidden sm:flex items-center gap-1 text-sm text-flowdark-textSecondary hover:text-flowlime transition">
-              View all
-              <ArrowRight className="w-4 h-4" />
-            </button>
 
           </div>
 
@@ -536,10 +537,10 @@ const saveWorkflow = async (event) => {
             Quick Actions
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
 
             {/* Workflows */}
-            <button className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
+            <button type="button" onClick={() => document.getElementById("workflows")?.scrollIntoView({ behavior: "smooth" })} className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
 
               <Workflow className="w-6 h-6 text-flowlime mb-5" />
 
@@ -559,7 +560,7 @@ const saveWorkflow = async (event) => {
             </button>
 
             {/* Buyers */}
-            <button className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
+            <button type="button" onClick={() => navigate("/admin/buyers")} className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
 
               <Users className="w-6 h-6 text-flowlime mb-5" />
 
@@ -579,7 +580,7 @@ const saveWorkflow = async (event) => {
             </button>
 
             {/* Orders */}
-            <button className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
+            <button type="button" onClick={() => navigate("/admin/orders")} className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
 
               <Package className="w-6 h-6 text-flowlime mb-5" />
 
@@ -593,6 +594,29 @@ const saveWorkflow = async (event) => {
 
               <div className="flex items-center gap-1 mt-5 text-sm text-white group-hover:text-flowlime transition">
                 View Orders
+                <ArrowRight className="w-4 h-4" />
+              </div>
+
+            </button>
+
+            {/* Messages */}
+            <button type="button" onClick={() => navigate("/admin/messages")} className="group text-left bg-flowdark-card border border-flowdark-border rounded-2xl p-6 hover:border-flowlime/40 transition">
+
+              <div className="flex items-start justify-between mb-5">
+                <Mail className="w-6 h-6 text-flowlime" />
+                {unreadMessages > 0 && <span className="rounded-full bg-flowlime px-2.5 py-0.5 text-xs font-bold text-white">{unreadMessages} new</span>}
+              </div>
+
+              <h3 className="font-semibold text-white">
+                Messages
+              </h3>
+
+              <p className="text-sm text-flowdark-textSecondary mt-2">
+                Read and reply to messages from the Contact page.
+              </p>
+
+              <div className="flex items-center gap-1 mt-5 text-sm text-white group-hover:text-flowlime transition">
+                View Messages
                 <ArrowRight className="w-4 h-4" />
               </div>
 

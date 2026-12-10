@@ -97,8 +97,8 @@ export async function topUpCredits(credits) {
 export const isOwned = (order) => order.status === "completed";
 
 export const ORDER_STATUS_STYLES = {
-  completed: "border-green-400/30 bg-green-400/10 text-green-300",
-  pending: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-  failed: "border-red-400/30 bg-red-400/10 text-red-300",
-  refunded: "border-slate-400/30 bg-slate-400/10 text-slate-300",
+  completed: "border-green-300 bg-green-50 text-green-700",
+  pending: "border-amber-300 bg-amber-50 text-amber-700",
+  failed: "border-red-300 bg-red-50 text-red-700",
+  refunded: "border-slate-300 bg-slate-100 text-slate-600",
 };

@@ -1,16 +1,15 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..auth_dependency import get_current_user, require_admin
 from ..database.connection import get_db
-from ..models.order import Order, OrderStatus
+from ..models.order import Order
 from ..schemas.order import (
-    AdminOrderResponse, CheckoutResponse, OrderResponse, PaymentFailedRequest, VerifyPaymentRequest,
+    CheckoutResponse, OrderResponse, PaymentFailedRequest, VerifyPaymentRequest,
 )
-from ..services import payment_service
+from ..services import admin_service, payment_service
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -83,33 +82,20 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
 admin_router = APIRouter(prefix="/admin/orders", tags=["Admin Orders"])
 
 
-@admin_router.get("", response_model=list[AdminOrderResponse])
-def all_orders(db: Session = Depends(get_db), current_user=Depends(require_admin)):
-    orders = db.query(Order).order_by(Order.id.desc()).all()
-    out = []
-    for order in orders:
-        payment = order.latest_payment
-        out.append(AdminOrderResponse(
-            id=order.id, workflow_id=order.workflow_id, workflow_name=order.workflow.name,
-            amount=order.amount, currency=order.currency, status=order.status,
-            paid_at=order.paid_at, created_at=order.created_at,
-            user_id=order.user_id, buyer_name=order.user.name, buyer_email=order.user.email,
-            razorpay_order_id=order.razorpay_order_id,
-            razorpay_payment_id=payment.razorpay_payment_id if payment else None,
-            payment_status=payment.status if payment else None,
-            payment_method=payment.method if payment else None,
-        ))
-    return out
+@admin_router.get("")
+def all_orders(search: str = "", status: str = "", page: int = 1, page_size: int = 20,
+               db: Session = Depends(get_db), current_user=Depends(require_admin)):
+    """Orders, newest first, with optional status filter and search
+    (buyer name or email, workflow name, order number, Razorpay order id)."""
+    return admin_service.list_orders(db, search, status, page, page_size)
 
 
 @admin_router.get("/stats")
 def order_stats(db: Session = Depends(get_db), current_user=Depends(require_admin)):
-    counts = dict(db.query(Order.status, func.count(Order.id)).group_by(Order.status).all())
-    revenue = db.query(func.coalesce(func.sum(Order.amount), 0)).filter(Order.status == OrderStatus.COMPLETED).scalar()
-    return {
-        "total_orders": counts.get(OrderStatus.COMPLETED, 0),
-        "revenue": revenue,
-        "pending_orders": counts.get(OrderStatus.PENDING, 0),
-        "failed_orders": counts.get(OrderStatus.FAILED, 0),
-        "refunded_orders": counts.get(OrderStatus.REFUNDED, 0),
-    }
+    return admin_service.order_stats(db)
+
+
+@admin_router.get("/{order_id}")
+def order_detail(order_id: int, db: Session = Depends(get_db), current_user=Depends(require_admin)):
+    """One order with every Razorpay payment attempt."""
+    return admin_service.order_detail(db, order_id)

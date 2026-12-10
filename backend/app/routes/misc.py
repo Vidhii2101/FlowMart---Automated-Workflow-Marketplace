@@ -11,7 +11,9 @@ from ..database.connection import get_db
 from ..models.newsletter import NewsletterSubscription
 from ..models.password_reset import PasswordResetToken
 from ..models.user import User
-from ..schemas.misc import ForgotPasswordRequest, NewsletterRequest, ResetPasswordRequest
+from ..auth_dependency import get_optional_user
+from ..models.contact import ContactMessage
+from ..schemas.misc import ContactRequest, ForgotPasswordRequest, NewsletterRequest, ResetPasswordRequest
 
 router = APIRouter(tags=["Account"])
 
@@ -53,3 +55,14 @@ def subscribe_newsletter(data: NewsletterRequest, db: Session = Depends(get_db))
         db.add(NewsletterSubscription(email=email))
     db.commit()
     return {"message": "Subscribed successfully"}
+
+
+@router.post("/contact", status_code=201)
+def send_contact_message(data: ContactRequest, db: Session = Depends(get_db), user=Depends(get_optional_user)):
+    """Save a message from the Contact page. Works with or without a login."""
+    db.add(ContactMessage(
+        name=data.name.strip(), email=data.email.lower(), subject=data.subject.strip(),
+        message=data.message.strip(), user_id=user["user_id"] if user else None,
+    ))
+    db.commit()
+    return {"message": "Thanks for reaching out. We'll get back to you soon."}

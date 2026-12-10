@@ -10,6 +10,13 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = getStoredUser();
+  // Pages that need a login (Categories is buyer-only) are shown only to users who can open them.
+  const links = [
+    ["Browse Workflows", "/browse"],
+    ...(user?.role === "buyer" ? [["Categories", "/categories"]] : []),
+    ["About", "/about"],
+    ["Contact", "/contact"],
+  ];
 
   const logout = () => {
     localStorage.clear();
@@ -31,10 +38,9 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-flowdark-textSecondary md:flex">
-          <Link to="/browse" className={`hover:text-flowlime ${location.pathname === "/browse" ? "font-semibold text-flowlime" : ""}`}>Browse Workflows</Link>
-          <Link to="/browse" className="hover:text-flowlime">Categories</Link>
-          <Link to="/" className="hover:text-flowlime">About</Link>
-          <Link to="/" className="hover:text-flowlime">Contact</Link>
+          {links.map(([label, path]) => (
+            <Link key={path} to={path} className={`hover:text-flowlime ${location.pathname === path ? "font-semibold text-flowlime" : ""}`}>{label}</Link>
+          ))}
         </nav>
 
         {user ? (

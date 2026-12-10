@@ -3,7 +3,13 @@ import { Send, Zap } from "lucide-react";
 import { useState } from "react";
 import api from "../Services/api";
 
+function isBuyerLoggedIn() {
+  const raw = localStorage.getItem("user") || sessionStorage.getItem("user");
+  try { return raw ? JSON.parse(raw).role === "buyer" : false; } catch { return false; }
+}
+
 export default function Footer() {
+  const isBuyer = isBuyerLoggedIn();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
@@ -66,22 +72,24 @@ export default function Footer() {
                 Browse Workflows
               </Link>
 
-              <Link
-                to="/browse"
-                className="block hover:text-flowlime"
-              >
-                Categories
-              </Link>
+              {isBuyer && (
+                <Link
+                  to="/categories"
+                  className="block hover:text-flowlime"
+                >
+                  Categories
+                </Link>
+              )}
 
               <Link
-                to="/"
+                to="/about"
                 className="block hover:text-flowlime"
               >
                 About Us
               </Link>
 
               <Link
-                to="/"
+                to="/contact"
                 className="block hover:text-flowlime"
               >
                 Contact Us
