@@ -1,6 +1,7 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Column, ForeignKey, Integer, String, func
 
 from ..database.connection import Base
+from ..database.types import UTCDateTime
 
 
 class ConnectionStatus:
@@ -20,5 +21,5 @@ class UserToolConnection(Base):
     connected_account_id = Column(String(100), nullable=False, unique=True)
     account_label = Column(String(150), nullable=True)
     status = Column(Integer, nullable=False, default=ConnectionStatus.INITIATED)
-    created_at = Column(DateTime, nullable=False, server_default=func.now())
-    updated_at = Column(DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+    updated_at = Column(UTCDateTime, nullable=False, server_default=func.now(), onupdate=func.now())

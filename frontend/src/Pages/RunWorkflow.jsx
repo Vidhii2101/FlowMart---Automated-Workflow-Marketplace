@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Link2, ListChecks, Loader2, Play, Save } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Coins, Link2, ListChecks, Loader2, Play, Save } from "lucide-react";
 import api from "../Services/api";
 import BuyerPageLayout, { Panel } from "../Components/BuyerPageLayout";
 import { RunBadge } from "./MyWorkflows";
@@ -151,6 +151,7 @@ export default function RunWorkflow() {
       const detail = err.response?.data?.detail;
       if (detail?.code === "already_running" && detail.execution_id) pollRun(detail.execution_id);
       if (detail?.code === "reconnect_required") reload().catch(() => {});
+      if (detail?.code === "insufficient_credits") reload().catch(() => {});
       setError(errorText(err, "Could not start the run."));
     }
     setBusy("");
@@ -167,6 +168,8 @@ export default function RunWorkflow() {
   }
 
   const running = run && (run.status === "queued" || run.status === "running");
+  const credits = state.credits;
+  const creditsOk = !credits || credits.can_run;
   const missingKeys = new Set(state.missing_fields.map((m) => m.key));
   const appsReady = state.tools.every((tool) => tool.state === "connected");
   const field = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-flowlime";
@@ -252,10 +255,17 @@ export default function RunWorkflow() {
             <ul className="mt-4 space-y-2 text-sm">
               <li className={appsReady ? "text-green-600" : "text-slate-500"}>{appsReady ? "✓" : "○"} Apps connected</li>
               <li className={!state.missing_fields.length && !dirty ? "text-green-600" : "text-slate-500"}>{!state.missing_fields.length && !dirty ? "✓" : "○"} Details filled in{dirty ? " (unsaved changes)" : ""}</li>
+              {credits && <li className={creditsOk ? "text-green-600" : "text-amber-700"}>{creditsOk ? "✓" : "○"} At least {credits.min_balance_to_run} credits in your wallet (you have {credits.balance})</li>}
             </ul>
+            {credits && (
+              <div className={`mt-4 flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm ${creditsOk ? "border-slate-200 bg-slate-50 text-slate-600" : "border-amber-300 bg-amber-50 text-amber-800"}`}>
+                <span className="flex items-center gap-2"><Coins size={16} />{creditsOk ? `Each run uses ${credits.run_cost} credits.` : `You need at least ${credits.min_balance_to_run} credits to run.`}</span>
+                <Link to="/wallet" className="shrink-0 font-semibold text-flowlime hover:underline">{creditsOk ? "Wallet" : "Top up"}</Link>
+              </div>
+            )}
             <button
               onClick={runNow}
-              disabled={!!busy || running || !state.available || !appsReady || (!dirty && !state.can_run)}
+              disabled={!!busy || running || !state.available || !appsReady || !creditsOk || (!dirty && !state.can_run)}
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-flowlime px-5 py-3 text-sm font-bold text-black disabled:opacity-40"
             >
               {running || busy === "run" ? <><Loader2 size={16} className="animate-spin" /> Running...</> : <><Play size={16} /> Run now</>}
@@ -267,7 +277,7 @@ export default function RunWorkflow() {
                 {running && <p className="mt-2 text-sm text-slate-500">The workflow is working through its steps. This can take a minute or two.</p>}
                 {run.message && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{run.message}</p>}
                 {run.error && <p className="mt-2 whitespace-pre-wrap text-sm text-red-600">{run.error}</p>}
-                {run.completed_at && <p className="mt-2 text-xs text-slate-400">Finished {new Date(run.completed_at + "Z").toLocaleString()}</p>}
+                {run.completed_at && <p className="mt-2 text-xs text-slate-400">Finished {new Date(run.completed_at).toLocaleString()}</p>}
               </div>
             )}
           </Panel>
@@ -279,7 +289,7 @@ export default function RunWorkflow() {
                 {state.runs.map((r) => (
                   <li key={r.id}>
                     <button onClick={() => setRun(r)} className="flex w-full items-center justify-between py-2.5 text-left text-sm hover:text-flowlime">
-                      <span className="text-slate-600">{new Date(r.queued_at + "Z").toLocaleString()}</span>
+                      <span className="text-slate-600">{new Date(r.queued_at).toLocaleString()}</span>
                       <RunBadge run={r} />
                     </button>
                   </li>

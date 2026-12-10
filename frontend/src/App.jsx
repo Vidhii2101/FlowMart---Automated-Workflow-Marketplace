@@ -9,7 +9,8 @@ import WorkflowDetails from "./Pages/WokFlowDetails";
 
 import BuyerDashboard from "./Pages/BuyerDashBoard";
 import AdminDashboard from "./Pages/AdminDashboard";
-import { CategoriesPage, OrdersPage, FavoritesPage, WalletPage, ProfilePage } from "./Pages/BuyerSections";
+import { CategoriesPage, OrdersPage, FavoritesPage, ProfilePage } from "./Pages/BuyerSections";
+import WalletPage from "./Pages/WalletPage";
 import ProtectedRoute from "./Components/ProtectedRoute";
 import WorkflowSetup from "./Admin/WorkflowSetup";
 import OAuthCallback from "./Pages/OAuthCallback";

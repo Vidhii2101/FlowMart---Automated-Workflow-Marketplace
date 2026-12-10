@@ -39,6 +39,14 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: Optional[str] = None
     payment_currency: str = "INR"
 
+    # Wallet credits
+    signup_bonus_credits: int = 10
+    run_cost_credits: int = 5          # charged per buyer run (admin runs are free)
+    min_credits_to_run: int = 10       # balance needed before a run can start
+    credit_price_inr: int = 5          # price of one credit
+    min_topup_credits: int = 5
+    max_topup_credits: int = 10000
+
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
     def get_cors_origins(self) -> List[str]:

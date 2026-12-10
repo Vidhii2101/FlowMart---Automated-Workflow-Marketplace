@@ -31,6 +31,8 @@ def seed_demo_data(db: Session) -> None:
         demo_user = User(name="Demo Buyer", email="demo@flowmart.local", password=hash_password("Demo@123456"), role="buyer", auth_provider="password")
         db.add(demo_user)
         db.flush()
+        from ..services.wallet_service import grant_signup_bonus
+        grant_signup_bonus(db, demo_user)
 
     workflows = [
         ("Gmail Attachment Saver", "Automatically save Gmail attachments to Google Drive.", "Productivity", 10),

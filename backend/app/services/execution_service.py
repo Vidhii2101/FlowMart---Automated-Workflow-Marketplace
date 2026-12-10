@@ -23,7 +23,7 @@ from ..models import (
     WorkflowExecution,
     WorkflowInstallation,
 )
-from . import agent_runner, composio_service
+from . import agent_runner, composio_service, wallet_service
 
 log = logging.getLogger("flowmart.runs")
 
@@ -32,7 +32,7 @@ _worker_task: asyncio.Task | None = None
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(timezone.utc)
 
 
 # ---------------------------------------------------------------- start
@@ -67,22 +67,28 @@ def start_test_run(db: Session, workflow: Workflow, admin_id: int) -> WorkflowEx
     )
     if inst is None or inst.status != "ready":
         raise HTTPException(409, {"code": "setup_incomplete", "message": "Connect the required apps and fill the test inputs first."})
-    return _start_run(db, workflow, inst, admin_id, "admin_test")
+    return _start_run(db, workflow, inst, admin_id, "admin_test", charge_credits=False)
 
 
-def start_buyer_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user_id: int) -> WorkflowExecution:
-    """Run a purchased workflow with the buyer's own inputs and connected apps."""
+def start_buyer_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user_id: int,
+                    is_admin: bool = False) -> WorkflowExecution:
+    """Run a purchased workflow with the buyer's own inputs and connected apps.
+    Buyers pay run_cost_credits from their wallet; admins run for free."""
     if workflow.status != "published" or not workflow.runbook:
         raise HTTPException(409, {"code": "unavailable", "message": "This workflow is temporarily unavailable. Try again later."})
     if inst.status != "ready":
         raise HTTPException(409, {"code": "setup_incomplete", "message": "Connect the required apps and fill in the inputs first."})
-    return _start_run(db, workflow, inst, user_id, "buyer_run")
+    return _start_run(db, workflow, inst, user_id, "buyer_run", charge_credits=not is_admin)
 
 
-def _start_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user_id: int, trigger_type: str) -> WorkflowExecution:
+def _start_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user_id: int, trigger_type: str,
+               charge_credits: bool) -> WorkflowExecution:
     running = db.query(WorkflowExecution).filter(WorkflowExecution.running_lock == inst.id).first()
     if running:
         raise HTTPException(409, {"code": "already_running", "execution_id": running.id, "message": "A run is already in progress."})
+    if charge_credits and not wallet_service.summary(db, user_id, limit=0)["can_run"]:
+        # Checked early so the buyer hears about credits before any app checks.
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, wallet_service._insufficient(wallet_service.balance(db, user_id)))
 
     _check_accounts_active(db, inst)
 
@@ -99,6 +105,9 @@ def _start_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user
         queued_at=_now(),
     )
     db.add(execution)
+    if charge_credits:
+        # Same transaction as the execution: if the insert fails, the charge is undone.
+        wallet_service.charge_run(db, user_id, execution.id, workflow.name)
     try:
         db.commit()
     except IntegrityError:

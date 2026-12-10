@@ -26,7 +26,7 @@ API_BASE = "https://api.razorpay.com/v1"
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(timezone.utc)
 
 
 def is_configured() -> bool:
@@ -223,6 +223,29 @@ def report_failure(db: Session, user_id: int, order_id: int, razorpay_order_id: 
 
 # --- Webhooks ---------------------------------------------------------------
 
+def _handle_topup_event(db: Session, event_type: str, rzp_payment: dict) -> str:
+    """Payment events for a wallet top-up rather than a workflow order."""
+    from . import wallet_service  # imported here: wallet_service imports this module
+
+    topup = wallet_service.find_topup(db, rzp_payment.get("order_id", ""), lock=True)
+    if topup is None:
+        return "unknown_order"
+    if event_type == "payment.failed":
+        wallet_service.record_topup_failure(db, topup, rzp_payment.get("id"), rzp_payment.get("error_code"),
+                                            rzp_payment.get("error_description"), rzp_payment)
+        return "topup_failed_recorded"
+    try:
+        wallet_service.mark_topup_paid(db, topup, rzp_payment)
+        return "topup_paid"
+    except HTTPException as exc:
+        if exc.status_code >= 500:
+            db.rollback()
+            raise
+        log.warning("Webhook %s for top-up %s not applied: %s", event_type, topup.razorpay_order_id, exc.detail)
+        db.rollback()
+        return "rejected"
+
+
 def handle_webhook(db: Session, event_id: str | None, event: dict) -> str:
     event_type = event.get("event", "")
     if event_id:
@@ -239,7 +262,7 @@ def handle_webhook(db: Session, event_id: str | None, event: dict) -> str:
     if event_type in ("payment.captured", "order.paid", "payment.failed"):
         payment = _locked_payment(db, rzp_payment.get("order_id", ""))
         if payment is None:
-            result = "unknown_order"
+            result = _handle_topup_event(db, event_type, rzp_payment)
         elif event_type == "payment.failed":
             record_failure(db, payment, rzp_payment.get("id"), rzp_payment.get("error_code"),
                            rzp_payment.get("error_description"), rzp_payment)

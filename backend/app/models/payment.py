@@ -1,7 +1,9 @@
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import JSON, Column, ForeignKey, Integer, String, func
+
 from sqlalchemy.orm import relationship
 
 from ..database.connection import Base
+from ..database.types import UTCDateTime
 
 
 class PaymentStatus:
@@ -29,8 +31,8 @@ class Payment(Base):
     error_code = Column(String(100), nullable=True)
     error_description = Column(String(500), nullable=True)
     raw_payload = Column(JSON, nullable=True)
-    created_at = Column(DateTime, nullable=False, server_default=func.now())
-    updated_at = Column(DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+    updated_at = Column(UTCDateTime, nullable=False, server_default=func.now(), onupdate=func.now())
 
     order = relationship("Order", back_populates="payments")
 
@@ -44,5 +46,5 @@ class PaymentWebhookEvent(Base):
     event_id = Column(String(64), nullable=False, unique=True)
     event_type = Column(String(64), nullable=False)
     payload = Column(JSON, nullable=True)
-    processed_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, nullable=False, server_default=func.now())
+    processed_at = Column(UTCDateTime, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())

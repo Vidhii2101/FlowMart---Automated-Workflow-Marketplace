@@ -8,8 +8,8 @@ accounts. Admin values are already baked into the published runbook.
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ..models import Order, OrderStatus, Workflow, WorkflowExecution, WorkflowInstallation
-from . import automation_service
+from ..models import Order, OrderStatus, User, Workflow, WorkflowExecution, WorkflowInstallation
+from . import automation_service, wallet_service
 from .automation_service import execution_summary, missing_fields, resolve_connections, validate_values
 
 
@@ -87,6 +87,14 @@ def _runs(db: Session, inst: WorkflowInstallation | None, limit: int = 10) -> li
     )
 
 
+def _credits(db: Session, user_id: int) -> dict | None:
+    """Wallet info for the run page; None for admins, whose runs are free."""
+    user = db.get(User, user_id)
+    if user is not None and user.role == "admin":
+        return None
+    return {k: v for k, v in wallet_service.summary(db, user_id, limit=0).items() if k != "transactions"}
+
+
 def state(db: Session, workflow: Workflow, user_id: int) -> dict:
     inst = get_installation(db, workflow, user_id)
     refresh(db, workflow, inst)  # pick up apps connected since the last visit
@@ -108,6 +116,7 @@ def state(db: Session, workflow: Workflow, user_id: int) -> dict:
         "installation_status": inst.status,
         "missing_fields": [m for m in missing_fields(workflow.field_schema or [], {}, values) if m["scope"] == "buyer"],
         "can_run": available and inst.status == "ready" and active is None,
+        "credits": _credits(db, user_id),
         "active_run": execution_summary(active, include_diagnostics=False),
         "runs": [execution_summary(r, include_diagnostics=False) for r in runs],
     }

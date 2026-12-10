@@ -1,6 +1,7 @@
-from sqlalchemy import JSON, Column, DateTime, Integer, Numeric, String, Text, TIMESTAMP, func, text
+from sqlalchemy import JSON, Column, Integer, Numeric, String, Text, func, text
 
 from ..database.connection import Base
+from ..database.types import UTCDateTime
 
 
 class Workflow(Base):
@@ -14,7 +15,7 @@ class Workflow(Base):
     description = Column(Text, nullable=False)
     category = Column(String(100), nullable=False)
     price = Column(Numeric(10, 2), nullable=False, default=0.00)
-    created_at = Column(TIMESTAMP, nullable=False, server_default=text("CURRENT_TIMESTAMP"))
+    created_at = Column(UTCDateTime, nullable=False, server_default=text("CURRENT_TIMESTAMP"))
 
     # Listing state: draft (admin only), published (buyers see it), archived.
     status = Column(String(20), nullable=False, default="draft")
@@ -32,6 +33,6 @@ class Workflow(Base):
     runbook = Column(Text, nullable=True)
     llm_model = Column(String(150), nullable=True)
     last_tested_execution_id = Column(String(36), nullable=True)
-    published_at = Column(DateTime, nullable=True)
+    published_at = Column(UTCDateTime, nullable=True)
     created_by = Column(Integer, nullable=True)
-    updated_at = Column(DateTime, nullable=True, server_default=func.now(), onupdate=func.now())
+    updated_at = Column(UTCDateTime, nullable=True, server_default=func.now(), onupdate=func.now())

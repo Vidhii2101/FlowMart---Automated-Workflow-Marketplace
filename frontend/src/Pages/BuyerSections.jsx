@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Heart, Package, Plus, Save, WalletCards } from "lucide-react";
+import { ArrowRight, Heart, Package, Save } from "lucide-react";
 import api from "../Services/api";
 import { isOwned, ORDER_STATUS_STYLES } from "../Services/razorpay";
 import BuyerPageLayout, { Panel } from "../Components/BuyerPageLayout";
@@ -21,12 +21,6 @@ export function OrdersPage() {
 export function FavoritesPage() {
   const [favorites] = useState(() => { try { return JSON.parse(localStorage.getItem("flowmart_favorites") || "[]"); } catch { return []; } });
   return <BuyerPageLayout title="Favorites" description="Keep your favorite workflows close at hand."><Panel className="mt-8 text-center"><Heart className="mx-auto h-12 w-12 text-rose-300" /><h2 className="mt-4 text-xl font-bold">{favorites.length ? `${favorites.length} saved workflows` : "No favorites yet"}</h2><p className="mx-auto mt-2 max-w-md text-sm text-slate-400">Save workflows while browsing to build your personal automation shortlist.</p><Link to="/browse" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-flowlime px-4 py-3 text-sm font-bold text-black">Browse Workflows <ArrowRight size={17} /></Link></Panel></BuyerPageLayout>;
-}
-
-export function WalletPage() {
-  const [credits, setCredits] = useState(() => Number(localStorage.getItem("flowmart_wallet") || 0));
-  const addCredits = () => { const next = credits + 25; setCredits(next); localStorage.setItem("flowmart_wallet", String(next)); };
-  return <BuyerPageLayout title="Wallet" description="Manage your demo wallet credits for faster checkout."><div className="mt-8 grid gap-5 md:grid-cols-2"><Panel><WalletCards className="text-flowlime" /><p className="mt-6 text-sm text-slate-400">Available credits</p><p className="mt-1 text-4xl font-black text-flowlime">₹{credits.toFixed(2)}</p><button onClick={addCredits} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-flowlime px-4 py-3 text-sm font-bold text-black"><Plus size={17} /> Add ₹25 demo credits</button></Panel><Panel><h2 className="text-xl font-bold">How wallet credits work</h2><ul className="mt-5 space-y-4 text-sm text-slate-300"><li><CheckCircle2 className="mr-2 inline text-flowlime" size={17} />Use credits for faster workflow checkout.</li><li><CheckCircle2 className="mr-2 inline text-flowlime" size={17} />Demo credits are stored locally in this browser.</li><li><CheckCircle2 className="mr-2 inline text-flowlime" size={17} />Real payments can be connected later.</li></ul></Panel></div></BuyerPageLayout>;
 }
 
 export function ProfilePage() {

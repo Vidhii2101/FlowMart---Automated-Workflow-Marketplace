@@ -1,6 +1,7 @@
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String, Text, func
 
 from ..database.connection import Base
+from ..database.types import UTCDateTime
 
 
 class WorkflowExecution(Base):
@@ -24,6 +25,6 @@ class WorkflowExecution(Base):
     # installation_id while queued/running, NULL when finished. Unique, so at
     # most one unfinished run exists per installation.
     running_lock = Column(Integer, nullable=True, unique=True)
-    queued_at = Column(DateTime, nullable=False, server_default=func.now())
-    started_at = Column(DateTime, nullable=True)
-    completed_at = Column(DateTime, nullable=True)
+    queued_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+    started_at = Column(UTCDateTime, nullable=True)
+    completed_at = Column(UTCDateTime, nullable=True)

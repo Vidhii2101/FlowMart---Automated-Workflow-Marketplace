@@ -19,34 +19,32 @@ export function loadRazorpay() {
 }
 
 /**
- * Buy a workflow. Resolves with the completed order, or rejects with an Error
- * whose `cancelled` flag is set when the buyer closed the payment window.
+ * Open Razorpay Checkout for a server-created Razorpay order. On success the
+ * payment is confirmed through verifyPath; resolves with that response.
+ * Rejects with an Error whose `cancelled` flag is set if the window is closed.
  */
-export async function purchaseWorkflow(workflowId) {
-  const { data } = await api.post(`/orders/workflows/${workflowId}/checkout`);
-  if (!data.requires_payment) return { id: data.order_id, status: data.status };
-
+async function openCheckout({ order, description, verifyPath, failedPath }) {
   const Razorpay = await loadRazorpay();
   return new Promise((resolve, reject) => {
     let settled = false;
     const finish = (fn, value) => { if (!settled) { settled = true; fn(value); } };
 
     const rzp = new Razorpay({
-      key: data.key_id,
-      amount: data.amount,
-      currency: data.currency,
-      order_id: data.razorpay_order_id,
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency,
+      order_id: order.razorpay_order_id,
       name: "FlowMart",
-      description: data.workflow_name,
-      prefill: data.prefill,
+      description,
+      prefill: order.prefill,
       theme: { color: "#2563EB" },
       handler: async (response) => {
         try {
-          const verified = await api.post(`/orders/${data.order_id}/verify`, response);
+          const verified = await api.post(verifyPath, response);
           finish(resolve, verified.data);
         } catch (err) {
           finish(reject, new Error(err.response?.data?.detail
-            || "Payment received but could not be confirmed yet. It will appear in My Orders shortly."));
+            || "Payment received but could not be confirmed yet. It will update shortly."));
         }
       },
       modal: {
@@ -60,8 +58,8 @@ export async function purchaseWorkflow(workflowId) {
 
     rzp.on("payment.failed", (response) => {
       const e = response.error || {};
-      api.post(`/orders/${data.order_id}/payment-failed`, {
-        razorpay_order_id: data.razorpay_order_id,
+      api.post(failedPath, {
+        razorpay_order_id: order.razorpay_order_id,
         razorpay_payment_id: e.metadata?.payment_id,
         error_code: e.code,
         error_description: e.description,
@@ -70,6 +68,29 @@ export async function purchaseWorkflow(workflowId) {
     });
 
     rzp.open();
+  });
+}
+
+/** Buy a workflow. Resolves with the completed order. */
+export async function purchaseWorkflow(workflowId) {
+  const { data } = await api.post(`/orders/workflows/${workflowId}/checkout`);
+  if (!data.requires_payment) return { id: data.order_id, status: data.status };
+  return openCheckout({
+    order: data,
+    description: data.workflow_name,
+    verifyPath: `/orders/${data.order_id}/verify`,
+    failedPath: `/orders/${data.order_id}/payment-failed`,
+  });
+}
+
+/** Buy wallet credits. Resolves with { credits, status, balance }. */
+export async function topUpCredits(credits) {
+  const { data } = await api.post("/wallet/topups", { credits });
+  return openCheckout({
+    order: data,
+    description: data.description,
+    verifyPath: `/wallet/topups/${data.topup_id}/verify`,
+    failedPath: `/wallet/topups/${data.topup_id}/payment-failed`,
   });
 }
 

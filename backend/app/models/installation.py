@@ -1,6 +1,7 @@
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String, UniqueConstraint, func
 
 from ..database.connection import Base
+from ..database.types import UTCDateTime
 
 
 class WorkflowInstallation(Base):
@@ -19,6 +20,6 @@ class WorkflowInstallation(Base):
     connected_toolkits = Column(JSON, nullable=True)    # [toolkit_slug]
     tool_connection_status = Column(JSON, nullable=True)
     status = Column(String(30), nullable=False, default="needs_connection")  # needs_connection | needs_inputs | ready
-    last_run_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, nullable=False, server_default=func.now())
-    updated_at = Column(DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
+    last_run_at = Column(UTCDateTime, nullable=True)
+    created_at = Column(UTCDateTime, nullable=False, server_default=func.now())
+    updated_at = Column(UTCDateTime, nullable=False, server_default=func.now(), onupdate=func.now())

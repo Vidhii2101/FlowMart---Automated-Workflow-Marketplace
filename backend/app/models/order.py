@@ -1,7 +1,9 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
+from sqlalchemy import Column, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
+
 from sqlalchemy.orm import relationship
 
 from ..database.connection import Base
+from ..database.types import UTCDateTime
 
 
 class OrderStatus:
@@ -22,9 +24,9 @@ class Order(Base):
     currency = Column(String(3), nullable=False, default="INR")
     status = Column(String(20), nullable=False, default=OrderStatus.PENDING)
     razorpay_order_id = Column(String(64), nullable=True, unique=True)  # latest checkout attempt
-    paid_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
+    paid_at = Column(UTCDateTime, nullable=True)
+    created_at = Column(UTCDateTime, server_default=func.now(), nullable=False)
+    updated_at = Column(UTCDateTime, nullable=False, server_default=func.now(), onupdate=func.now())
 
     user = relationship("User")
     workflow = relationship("Workflow")

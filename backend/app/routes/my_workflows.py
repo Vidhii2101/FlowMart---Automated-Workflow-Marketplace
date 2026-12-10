@@ -40,5 +40,5 @@ def run(workflow_id: int, db: Session = Depends(get_db), user=Depends(get_curren
     inst = buyer_service.get_installation(db, workflow, user["user_id"])
     buyer_service.refresh(db, workflow, inst)
     db.commit()
-    execution = execution_service.start_buyer_run(db, workflow, inst, user["user_id"])
+    execution = execution_service.start_buyer_run(db, workflow, inst, user["user_id"], is_admin=user.get("role") == "admin")
     return {"execution_id": execution.id, "status": execution.status}

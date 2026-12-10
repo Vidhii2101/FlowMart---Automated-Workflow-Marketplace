@@ -353,7 +353,7 @@ def publish(db: Session, workflow: Workflow) -> None:
     if workflow.automation_status != "tested" or not workflow.last_tested_execution_id:
         raise HTTPException(409, "Run a successful test before publishing")
     workflow.status = "published"
-    workflow.published_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    workflow.published_at = datetime.now(timezone.utc)
     db.commit()
 
 

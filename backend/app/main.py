@@ -16,6 +16,7 @@ from .routes.admin_automation import router as admin_automation_router
 from .routes.connections import router as connections_router
 from .routes.executions import router as executions_router
 from .routes.my_workflows import router as my_workflows_router
+from .routes.wallet import router as wallet_router
 from .services import execution_service
 from .database.seed import seed_admin, seed_demo_data
 from .models import Order, PasswordResetToken, NewsletterSubscription
@@ -60,6 +61,7 @@ app.include_router(admin_automation_router)
 app.include_router(connections_router)
 app.include_router(executions_router)
 app.include_router(my_workflows_router)
+app.include_router(wallet_router)
 
 
 @app.get("/")

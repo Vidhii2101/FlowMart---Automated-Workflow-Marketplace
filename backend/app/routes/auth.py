@@ -8,6 +8,7 @@ from ..database.connection import get_db
 from ..models.user import User
 from ..schemas.auth import AuthResponse, GoogleLoginRequest, LoginRequest, PublicUser, RegisterRequest
 from ..core.config import settings
+from ..services import wallet_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -38,6 +39,8 @@ def register(user_data: RegisterRequest, db: Session = Depends(get_db)):
     )
 
     db.add(new_user)
+    db.flush()
+    wallet_service.grant_signup_bonus(db, new_user)
     db.commit()
     db.refresh(new_user)
 
@@ -91,6 +94,8 @@ def google_login(user_data: GoogleLoginRequest, db: Session = Depends(get_db)):
     if user is None:
         user = User(name=claims.get("name") or email.split("@")[0], email=email, google_sub=google_sub, auth_provider="google", role="buyer")
         db.add(user)
+        db.flush()
+        wallet_service.grant_signup_bonus(db, user)
     else:
         if not user.is_active:
             raise HTTPException(status_code=403, detail="User account is disabled")
