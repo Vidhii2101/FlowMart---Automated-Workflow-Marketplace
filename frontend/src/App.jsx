@@ -9,7 +9,7 @@ import WorkflowDetails from "./Pages/WokFlowDetails";
 
 import BuyerDashboard from "./Pages/BuyerDashBoard";
 import AdminDashboard from "./Pages/AdminDashboard";
-import { CategoriesPage, OrdersPage, FavoritesPage, ProfilePage } from "./Pages/BuyerSections";
+import { CategoriesPage, OrdersPage, ProfilePage } from "./Pages/BuyerSections";
 import WalletPage from "./Pages/WalletPage";
 import ProtectedRoute from "./Components/ProtectedRoute";
 import WorkflowSetup from "./Admin/WorkflowSetup";
@@ -38,7 +38,6 @@ function App() {
         <Route path="/my-workflows" element={<ProtectedRoute role="buyer"><MyWorkflows /></ProtectedRoute>} />
         <Route path="/my-workflows/:id" element={<ProtectedRoute role="buyer"><RunWorkflow /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute role="buyer"><OrdersPage /></ProtectedRoute>} />
-        <Route path="/favorites" element={<ProtectedRoute role="buyer"><FavoritesPage /></ProtectedRoute>} />
         <Route path="/wallet" element={<ProtectedRoute role="buyer"><WalletPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute role="buyer"><ProfilePage /></ProtectedRoute>} />
 

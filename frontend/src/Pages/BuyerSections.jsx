@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Heart, Package, Save } from "lucide-react";
+import { ArrowRight, Package, Save } from "lucide-react";
 import api from "../Services/api";
 import { isOwned, ORDER_STATUS_STYLES } from "../Services/razorpay";
 import BuyerPageLayout, { Panel } from "../Components/BuyerPageLayout";
@@ -16,11 +16,6 @@ export function OrdersPage() {
   const [orders, setOrders] = useState([]);
   useEffect(() => { api.get("/orders/me").then((response) => setOrders(response.data)).catch(() => {}); }, []);
   return <BuyerPageLayout title="My Orders" description="Track your workflow purchases and access your automation library."><Panel className="mt-8 overflow-hidden p-0"><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-white/[.03] text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-4">Order ID</th><th className="px-5 py-4">Workflow</th><th className="px-5 py-4">Date</th><th className="px-5 py-4">Amount</th><th className="px-5 py-4">Status</th><th className="px-5 py-4" /></tr></thead><tbody>{orders.map((order) => <tr key={order.id} className="border-t border-white/10"><td className="px-5 py-4 text-slate-400">#ORD{String(order.id).padStart(4, "0")}</td><td className="px-5 py-4 font-semibold">{order.workflow_name}</td><td className="px-5 py-4 text-slate-400">{new Date(order.created_at).toLocaleDateString()}</td><td className="px-5 py-4 text-flowlime">₹{Number(order.amount).toFixed(2)}</td><td className="px-5 py-4"><span className={`rounded-full border px-3 py-1 text-xs capitalize ${ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.pending}`}>{order.status}</span></td><td className="px-5 py-4">{isOwned(order) ? <Link to={`/my-workflows/${order.workflow_id}`} className="text-xs text-flowlime hover:underline">Set up &amp; run</Link> : order.status !== "refunded" && <Link to={`/workflow/${order.workflow_id}`} className="text-xs text-flowlime hover:underline">Complete payment</Link>}</td></tr>)}</tbody></table></div>{!orders.length && <p className="p-8 text-center text-slate-400">You have no orders yet.</p>}</Panel></BuyerPageLayout>;
-}
-
-export function FavoritesPage() {
-  const [favorites] = useState(() => { try { return JSON.parse(localStorage.getItem("flowmart_favorites") || "[]"); } catch { return []; } });
-  return <BuyerPageLayout title="Favorites" description="Keep your favorite workflows close at hand."><Panel className="mt-8 text-center"><Heart className="mx-auto h-12 w-12 text-rose-300" /><h2 className="mt-4 text-xl font-bold">{favorites.length ? `${favorites.length} saved workflows` : "No favorites yet"}</h2><p className="mx-auto mt-2 max-w-md text-sm text-slate-400">Save workflows while browsing to build your personal automation shortlist.</p><Link to="/browse" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-flowlime px-4 py-3 text-sm font-bold text-black">Browse Workflows <ArrowRight size={17} /></Link></Panel></BuyerPageLayout>;
 }
 
 export function ProfilePage() {
