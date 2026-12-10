@@ -26,11 +26,10 @@ def get_workflows(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
-    workflows = (
-        db.query(Workflow)
-        .order_by(Workflow.id.desc())
-        .all()
-    )
+    query = db.query(Workflow)
+    if current_user.get("role") != "admin":
+        query = query.filter(Workflow.status == "published")
+    workflows = query.order_by(Workflow.id.desc()).all()
 
     return workflows
 
@@ -51,7 +50,7 @@ def get_workflow(
         .first()
     )
 
-    if not workflow:
+    if not workflow or (current_user.get("role") != "admin" and workflow.status != "published"):
         raise HTTPException(
             status_code=404,
             detail="Workflow not found"
@@ -63,6 +62,9 @@ def get_workflow(
 # -----------------------------------------
 # CREATE WORKFLOW
 # ADMIN ONLY
+# The workflow is the schedule flow: it is created as a draft together with
+# its prompt. The admin then finishes setup at /admin/workflows/{id}/automation
+# (analyze -> inputs + apps -> runbook -> test run -> publish).
 # -----------------------------------------
 @router.post("/", response_model=WorkflowResponse)
 def create_workflow(
@@ -74,7 +76,10 @@ def create_workflow(
         name=workflow_data.name,
         description=workflow_data.description,
         category=workflow_data.category,
-        price=workflow_data.price
+        price=workflow_data.price,
+        prompt=workflow_data.prompt.strip(),
+        status="draft",
+        created_by=current_user.get("user_id"),
     )
 
     db.add(new_workflow)

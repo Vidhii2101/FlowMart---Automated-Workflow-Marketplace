@@ -10,15 +10,25 @@ import {
   Clock3,
   Pencil,
   Trash2,
+  Sparkles,
 } from "lucide-react";
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import api from "../Services/api";
 
+const AUTOMATION_LABELS = {
+  analyzing: "Analyzing",
+  needs_setup: "Needs setup",
+  runbook_ready: "Ready to test",
+  tested: "Tested",
+};
+
 function AdminDashboard() {
+  const navigate = useNavigate();
   const [workflows, setWorkflows] = useState([]);
 const [buyers, setBuyers] = useState([]);
 const [loading, setLoading] = useState(true);
@@ -29,7 +39,8 @@ const [orders, setOrders] = useState([]);
 const [orderStats, setOrderStats] = useState({ total_orders: 0, revenue: 0 });
 const [formOpen, setFormOpen] = useState(false);
 const [editingId, setEditingId] = useState(null);
-const [form, setForm] = useState({ name: "", description: "", category: "", price: "" });
+const [form, setForm] = useState({ name: "", description: "", category: "", price: "", prompt: "" });
+const [saving, setSaving] = useState(false);
 
   // Temporary stats for now
   const stats = [
@@ -115,7 +126,7 @@ useEffect(() => {
 
 const openCreate = () => {
   setEditingId(null);
-  setForm({ name: "", description: "", category: "", price: "" });
+  setForm({ name: "", description: "", category: "", price: "", prompt: "" });
   setFormOpen(true);
 };
 
@@ -127,13 +138,24 @@ const openEdit = (workflow) => {
 
 const saveWorkflow = async (event) => {
   event.preventDefault();
+  setSaving(true);
   try {
-    if (editingId) await api.put(`/workflows/${editingId}`, { ...form, price: Number(form.price) });
-    else await api.post("/workflows/", { ...form, price: Number(form.price) });
-    setFormOpen(false);
-    await fetchWorkflows();
+    const { prompt, ...listing } = form;
+    if (editingId) {
+      await api.put(`/workflows/${editingId}`, { ...listing, price: Number(form.price) });
+      setFormOpen(false);
+      await fetchWorkflows();
+    } else {
+      // The workflow is the schedule flow: create it with its prompt,
+      // then continue straight into the automation setup.
+      const response = await api.post("/workflows/", { ...listing, prompt, price: Number(form.price) });
+      navigate(`/admin/workflows/${response.data.id}/setup`);
+    }
   } catch (err) {
-    setError(err.response?.data?.detail || "Unable to save workflow.");
+    const detail = err.response?.data?.detail;
+    alert(Array.isArray(detail) ? detail.map((d) => d.msg).join("\n") : detail || "Unable to save workflow.");
+  } finally {
+    setSaving(false);
   }
 };
 
@@ -212,9 +234,31 @@ const saveWorkflow = async (event) => {
             <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Workflow name" className="bg-black border border-flowdark-border rounded-lg p-3 text-white" />
             <input required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Category" className="bg-black border border-flowdark-border rounded-lg p-3 text-white" />
             <input required type="number" min="0" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Price" className="bg-black border border-flowdark-border rounded-lg p-3 text-white" />
-            <textarea required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" className="bg-black border border-flowdark-border rounded-lg p-3 text-white md:col-span-2" />
+            <textarea required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description (shown to buyers)" className="bg-black border border-flowdark-border rounded-lg p-3 text-white md:col-span-2" />
+            {!editingId && (
+              <div className="md:col-span-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-white mb-2">
+                  <Sparkles className="w-4 h-4 text-flowlime" />
+                  Schedule flow prompt
+                </label>
+                <textarea
+                  required
+                  minLength={10}
+                  rows={4}
+                  value={form.prompt}
+                  onChange={(e) => setForm({ ...form, prompt: e.target.value })}
+                  placeholder="Describe what this workflow should do, e.g. Read new rows from my sales sheet, summarize them and email the summary to the recipient."
+                  className="w-full bg-black border border-flowdark-border rounded-lg p-3 text-white"
+                />
+                <p className="mt-1 text-xs text-flowdark-textSecondary">
+                  After saving, FlowMart analyzes this prompt and walks you through inputs, connected apps, the runbook and a test run.
+                </p>
+              </div>
+            )}
             <div className="md:col-span-2 flex gap-3">
-              <button className="px-4 py-2 rounded-lg bg-flowlime text-black font-semibold">Save</button>
+              <button disabled={saving} className="px-4 py-2 rounded-lg bg-flowlime text-black font-semibold disabled:opacity-60">
+                {saving ? "Saving..." : editingId ? "Save" : "Create & set up automation"}
+              </button>
               <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 rounded-lg border border-flowdark-border text-white">Cancel</button>
             </div>
           </form>
@@ -341,10 +385,26 @@ const saveWorkflow = async (event) => {
 
                   <div className="flex items-center gap-4">
 
-                    <span className="inline-flex items-center gap-1.5 text-xs text-flowlime">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Active
-                    </span>
+                    {workflow.status === "published" ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-flowlime">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Published
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-yellow-400">
+                        <Clock3 className="w-3.5 h-3.5" />
+                        Draft{workflow.automation_status ? ` · ${AUTOMATION_LABELS[workflow.automation_status] || workflow.automation_status}` : ""}
+                      </span>
+                    )}
+
+                    {/* Automation setup */}
+                    <button
+                      onClick={() => navigate(`/admin/workflows/${workflow.id}/setup`)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-white hover:text-flowlime transition"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Automation
+                    </button>
 
                     {/* Edit */}
                     <button

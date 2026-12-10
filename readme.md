@@ -9,12 +9,14 @@ FlowMart is a marketplace for ready-made automation workflows. Buyers browse, bu
 | Frontend | React 19, Vite, React Router, Tailwind CSS, Axios, lucide-react |
 | Backend  | FastAPI, SQLAlchemy 2, Pydantic Settings, Uvicorn |
 | Database | MySQL (via PyMySQL), schema managed with plain SQL migration files |
+| Automation | OpenRouter LLMs + OpenAI Agents SDK, Composio for connected apps (Gmail, Sheets, Slack, ...) |
 | Auth     | JWT (python-jose), bcrypt password hashing, Google sign-in (google-auth) |
 
 ## Features
 
 - **Buyers:** register, log in (email/password or Google), browse and search workflows, view workflow details, purchase workflows, see orders, favorites, wallet and profile pages.
 - **Admins:** dashboard with stats, add / edit / delete workflows, view buyers and users, manage orders.
+- **Workflow automation:** every workflow is an automation (a "schedule flow"). When the admin creates a workflow they write its prompt, and FlowMart walks them through the rest (see [Workflow automation](#workflow-automation)).
 - **Account:** forgot / reset password, newsletter subscription.
 - **Seeding:** on startup the backend creates an admin account and (in development) demo workflows and a demo buyer.
 
@@ -26,6 +28,7 @@ Flowmart/
 │   ├── migrations/           # Database migrations
 │   │   ├── 0001_create_users_and_workflows.sql
 │   │   ├── 0002_create_marketplace_tables.sql
+│   │   ├── 0003_workflow_automation.sql
 │   │   ├── make_migration.py # Creates a new, empty migration file
 │   │   └── migrate.py        # Runs the migration files one by one
 │   ├── app/
@@ -110,6 +113,12 @@ CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 | `SEED_DEMO_DATA` | `true` to seed demo workflows and a demo buyer (ignored in production). |
 | `ENVIRONMENT` | `development` or `production`. |
 | `CORS_ORIGINS` | Comma-separated list of allowed frontend origins. |
+| `OPENROUTER_API_KEY` | OpenRouter key, used to analyze prompts, write runbooks and run workflows. |
+| `AGENT_LLM_MODEL` | OpenRouter model ID for runs (default `openai/gpt-4.1-mini`). `RUNBOOK_LLM_MODEL` optionally overrides it for analysis and runbooks. |
+| `AGENT_RUN_MAX_TURNS` / `AGENT_RUN_MAX_TOKENS` / `AGENT_RUN_TIMEOUT_SECONDS` | Limits for one run (defaults 30 / 3000 / 900). |
+| `RUN_WORKER_CONCURRENCY` | How many runs execute at the same time (default 2). |
+| `COMPOSIO_API_KEY` | Composio key, used to connect apps (OAuth) and call them during runs. |
+| `FRONTEND_URL` | Where Composio sends the browser after an app login (`<FRONTEND_URL>/oauth/callback`). |
 
 Tip: generate a secret key with `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
@@ -226,6 +235,27 @@ npm run lint       # Run ESLint
 
 Change these before deploying anywhere public.
 
+## Workflow automation
+
+A workflow and its schedule flow are the same thing: the automation (prompt, inputs, apps, runbook) is stored on the workflow itself. Runs are on demand; nothing runs on a timer.
+
+Admin flow:
+
+1. **Create:** Admin Dashboard → *Add Workflow*. Fill in the listing (name, category, price, description) and the **schedule flow prompt**, for example *"Read the new rows in a Google Sheet, summarize them and email the summary to the recipient."* The workflow is saved as a **draft** and the setup page opens.
+2. **Analyze:** the prompt is analyzed automatically. FlowMart lists the inputs it needs and the apps it uses.
+3. **Inputs:** for each input choose *Fixed by admin* (same for every buyer, e.g. report style) or *Buyer fills in* (e.g. recipient). Enter fixed values, plus test values for buyer inputs.
+4. **Apps:** click *Connect* to log in to each app in a popup, then choose the account to use for testing.
+5. **Runbook:** *Save & generate runbook* writes the step-by-step instructions every run follows. Buyer inputs appear as `input.<key>` and are passed in at run time.
+6. **Test run:** runs the workflow now with your test values and accounts, and shows the result and tool calls.
+7. **Publish:** available after a successful test. Only published workflows are visible to buyers and can be bought. Changing the automation later requires *Unpublish* first, then a new test run.
+
+The buyer side (connecting their own apps, filling inputs and running a purchased workflow) is not built yet.
+
+Notes:
+
+- Runs execute on a background worker inside the API process, so run the backend as a single process (`uvicorn` without `--workers`). If the server restarts during a run, that run is marked failed and is not repeated.
+- Workflows that existed before migration `0003` stay published, but have no automation until you open *Automation* and set it up.
+
 ## API overview
 
 | Prefix | Purpose |
@@ -237,6 +267,9 @@ Change these before deploying anywhere public.
 | `/admin` | Buyers and user management |
 | `/admin/orders` | All orders and dashboard stats |
 | `/newsletter` | Newsletter subscription |
+| `/admin/workflows/{id}/automation` | Admin: analyze the prompt, save inputs/apps, generate the runbook, test run, publish / unpublish |
+| `/connections` | Connect, verify and remove app accounts (Composio) |
+| `/executions/{id}` | Poll the status and result of a run |
 
 See http://127.0.0.1:8000/docs for the full list of endpoints and request bodies.
 

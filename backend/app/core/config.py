@@ -19,6 +19,20 @@ class Settings(BaseSettings):
     seed_demo_data: bool = True
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Workflow automation: LLM through OpenRouter
+    openrouter_api_key: Optional[str] = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    agent_llm_model: str = "openai/gpt-4.1-mini"
+    runbook_llm_model: Optional[str] = None  # falls back to agent_llm_model
+    agent_run_max_turns: int = 30
+    agent_run_max_tokens: int = 3000
+    agent_run_timeout_seconds: int = 900
+    run_worker_concurrency: int = 2
+
+    # Workflow automation: connected apps through Composio
+    composio_api_key: Optional[str] = None
+    frontend_url: str = "http://localhost:5173"
+
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
     def get_cors_origins(self) -> List[str]:

@@ -12,6 +12,10 @@ from .routes.admin import router as admin_router
 from .routes.users import router as users_router
 from .routes.orders import router as orders_router, admin_router as admin_orders_router
 from .routes.misc import router as misc_router
+from .routes.admin_automation import router as admin_automation_router
+from .routes.connections import router as connections_router
+from .routes.executions import router as executions_router
+from .services import execution_service
 from .database.seed import seed_admin, seed_demo_data
 from .models import Order, PasswordResetToken, NewsletterSubscription
 
@@ -26,7 +30,9 @@ async def lifespan(app: FastAPI):
         seed_demo_data(db)
     finally:
         db.close()
+    execution_service.start_worker()  # background runner for workflow test runs
     yield
+    await execution_service.stop_worker()
 
 app = FastAPI(title="FlowMart API", lifespan=lifespan)
 
@@ -48,6 +54,9 @@ app.include_router(users_router)
 app.include_router(orders_router)
 app.include_router(admin_orders_router)
 app.include_router(misc_router)
+app.include_router(admin_automation_router)
+app.include_router(connections_router)
+app.include_router(executions_router)
 
 
 @app.get("/")

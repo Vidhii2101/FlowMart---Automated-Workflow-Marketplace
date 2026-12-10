@@ -11,3 +11,7 @@ google-auth>=2.35,<3.0
 python-dotenv>=1.0,<2.0
 pytest>=8.0,<9.0
 httpx>=0.27,<1.0
+openai>=2.36.0,<2.45.0  # openai-agents 0.17.x breaks with 2.45+ (cache_write_tokens)
+openai-agents==0.17.4
+composio==0.13.1
+composio-openai-agents==0.13.1

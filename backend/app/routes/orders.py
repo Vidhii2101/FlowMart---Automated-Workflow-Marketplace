@@ -21,7 +21,7 @@ def serialize_order(order):
 @router.post("/workflows/{workflow_id}/purchase", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
 def purchase_workflow(workflow_id: int, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
     workflow = db.query(Workflow).filter(Workflow.id == workflow_id).first()
-    if not workflow:
+    if not workflow or workflow.status != "published":
         raise HTTPException(status_code=404, detail="Workflow not found")
     existing = db.query(Order).filter(Order.user_id == current_user["user_id"], Order.workflow_id == workflow_id).first()
     if existing:

@@ -11,6 +11,8 @@ import BuyerDashboard from "./Pages/BuyerDashBoard";
 import AdminDashboard from "./Pages/AdminDashboard";
 import { CategoriesPage, OrdersPage, FavoritesPage, WalletPage, ProfilePage } from "./Pages/BuyerSections";
 import ProtectedRoute from "./Components/ProtectedRoute";
+import WorkflowSetup from "./Admin/WorkflowSetup";
+import OAuthCallback from "./Pages/OAuthCallback";
 
 function App() {
   return (
@@ -43,6 +45,15 @@ function App() {
     </ProtectedRoute>
   }
 />
+<Route
+  path="/admin/workflows/:id/setup"
+  element={
+    <ProtectedRoute role="admin">
+      <WorkflowSetup />
+    </ProtectedRoute>
+  }
+/>
+        <Route path="/oauth/callback" element={<OAuthCallback />} />
       </Routes>
     </BrowserRouter>
   );
