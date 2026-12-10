@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../Services/api";
 import Navbar from "../Components/Navbar";
+import GoogleSignInButton from "../Components/GoogleSignInButton";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -70,6 +71,22 @@ export default function Register() {
         err.response?.data?.detail ||
           "Unable to connect to the server."
       );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential) => {
+    setError("");
+    setSuccess("");
+    try {
+      setLoading(true);
+      const result = await api.post("/auth/google", { credential });
+      sessionStorage.setItem("access_token", result.data.access_token);
+      sessionStorage.setItem("user", JSON.stringify(result.data.user));
+      navigate(result.data.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Google sign-up failed.");
     } finally {
       setLoading(false);
     }
@@ -253,6 +270,21 @@ export default function Register() {
                 )}
               </button>
             </form>
+
+            {/* Social Sign-up Divider */}
+            <div className="flex items-center gap-3 my-5">
+              <div className="flex-1 h-px bg-flowdark-border" />
+              <span className="text-[11px] text-flowdark-muted uppercase">
+                Or Sign Up With
+              </span>
+              <div className="flex-1 h-px bg-flowdark-border" />
+            </div>
+
+            <GoogleSignInButton
+              text="signup_with"
+              onCredential={handleGoogleCredential}
+              onError={setError}
+            />
 
             {/* Login */}
             <p className="text-center text-[12px] text-flowdark-muted mt-5">

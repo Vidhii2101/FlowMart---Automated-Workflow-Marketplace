@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   UserRound,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import api from "../Services/api";
 import Navbar from "../Components/Navbar";
+import GoogleSignInButton from "../Components/GoogleSignInButton";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -22,34 +23,21 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.onload = () => {
-      if (window.google?.accounts?.id) {
-        window.google.accounts.id.initialize({
-          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-          callback: async (response) => {
-            try {
-              setLoading(true);
-              const result = await api.post("/auth/google", { credential: response.credential });
-              const storage = rememberMe ? localStorage : sessionStorage;
-              storage.setItem("access_token", result.data.access_token);
-              storage.setItem("user", JSON.stringify(result.data.user));
-              navigate(result.data.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
-            } catch (err) {
-              setError(err.response?.data?.detail || "Google sign-in failed.");
-            } finally {
-              setLoading(false);
-            }
-          },
-        });
-      }
-    };
-    document.head.appendChild(script);
-    return () => document.head.removeChild(script);
-  }, [navigate, rememberMe]);
+  const handleGoogleCredential = async (credential) => {
+    setError("");
+    try {
+      setLoading(true);
+      const result = await api.post("/auth/google", { credential });
+      const storage = rememberMe ? localStorage : sessionStorage;
+      storage.setItem("access_token", result.data.access_token);
+      storage.setItem("user", JSON.stringify(result.data.user));
+      navigate(result.data.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Google sign-in failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Normal Login
   const handleLogin = async (e) => {
@@ -92,15 +80,6 @@ const response = await api.post("/auth/login", {
     } finally {
       setLoading(false);
     }
-  };
-
-  // Google Login
-  const handleGoogleLogin = () => {
-    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID || !window.google?.accounts?.id) {
-      setError("Google sign-in is not configured yet.");
-      return;
-    }
-    window.google.accounts.id.prompt();
   };
 
   return (
@@ -250,40 +229,11 @@ const response = await api.post("/auth/login", {
             <div className="grid grid-cols-1 gap-2">
 
               {/* Google */}
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                className="h-10 bg-black border border-flowdark-border hover:border-flowlime/50 rounded-lg text-[12px] font-semibold text-white flex items-center justify-center gap-2 transition-colors"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="#4285F4"
-                    d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.27-2.09 3.57-5.17 3.57-8.64Z"
-                  />
-
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.76-2.11-6.71-4.95H1.29v3.09A12 12 0 0 0 12 24Z"
-                  />
-
-                  <path
-                    fill="#FBBC05"
-                    d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.58.38-2.29V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.78 1.29 5.38l4-3.09Z"
-                  />
-
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.76c1.76 0 3.34.61 4.58 1.81l3.43-3.43C17.94 1.12 15.24 0 12 0A12 12 0 0 0 1.29 6.62l4 3.09C6.24 6.87 8.88 4.76 12 4.76Z"
-                  />
-                </svg>
-
-                Continue with Google
-              </button>
+              <GoogleSignInButton
+                text="continue_with"
+                onCredential={handleGoogleCredential}
+                onError={setError}
+              />
 
             </div>
 
