@@ -1,4 +1,4 @@
-import { Search, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
@@ -40,52 +40,15 @@ export default function Home() {
               reduce repetitive tasks, and get more done.
             </p>
 
-            {/* Search */}
-            <div className="max-w-2xl mx-auto mt-8">
-
-              <div className="flex items-center bg-flowdark-card border border-flowdark-border rounded-xl p-2 focus-within:border-flowlime/50 transition-colors">
-
-                <Search className="w-5 h-5 text-flowdark-muted ml-3" />
-
-                <input
-                  type="text"
-                  placeholder="Search automation workflows..."
-                  className="flex-1 bg-transparent border-none outline-none px-3 py-3 text-sm text-white placeholder:text-flowdark-muted"
-                />
-
-                <Link
-                  to="/browse"
-                  className="px-5 py-3 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-semibold flow-button"
-                >
-                  Search
-                </Link>
-
-              </div>
-
-            </div>
-
-            {/* Popular */}
-            <div className="mt-5 flex flex-wrap justify-center items-center gap-2 text-xs">
-
-              <span className="text-flowdark-muted mr-1">
-                Popular:
-              </span>
-
-              {[
-                "Gmail",
-                "Google Drive",
-                "WhatsApp",
-                "Shopify",
-              ].map((item) => (
-                <Link
-                  key={item}
-                  to="/browse"
-                  className="px-3 py-1.5 rounded-full bg-flowdark-surface border border-flowdark-border text-flowdark-textSecondary hover:border-flowlime/40 hover:text-flowlime transition-colors"
-                >
-                  {item}
-                </Link>
-              ))}
-
+            {/* Call to action */}
+            <div className="mt-8 flex justify-center">
+              <Link
+                to="/browse"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-xl text-sm font-semibold flow-button"
+              >
+                Browse Workflows
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
 
           </div>

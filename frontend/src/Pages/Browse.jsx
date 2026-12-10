@@ -18,7 +18,6 @@ export default function Browse() {
   const [user] = useState(getLoggedInUser);
   const isLoggedIn = Boolean(user);
   const showSidebar = user?.role === "buyer";
-  const [search, setSearch] = useState(searchParams.get("search") || "");
   const [category, setCategory] = useState(searchParams.get("category") || "All");
   const [sort, setSort] = useState("Latest");
   const [workflows, setWorkflows] = useState([]);
@@ -82,18 +81,9 @@ export default function Browse() {
   );
 
   const filteredWorkflows = useMemo(() => {
-    let result = workflows.filter((workflow) => {
-      const title = workflow.title || workflow.name || "";
-      const description = workflow.description || "";
-      const matchesSearch =
-        title.toLowerCase().includes(search.toLowerCase()) ||
-        description.toLowerCase().includes(search.toLowerCase());
-
-      const matchesCategory =
-        category === "All" || workflow.category === category;
-
-      return matchesSearch && matchesCategory;
-    });
+    let result = workflows.filter(
+      (workflow) => category === "All" || workflow.category === category
+    );
 
     if (sort === "Price: Low to High") {
       result.sort((a, b) => a.price - b.price);
@@ -104,31 +94,20 @@ export default function Browse() {
     }
 
     return result;
-  }, [workflows, search, category, sort]);
+  }, [workflows, category, sort]);
 
   const clearFilters = () => {
-    setSearch("");
     setCategory("All");
     setSort("Latest");
   };
 
-  const hasFilters = search !== "" || category !== "All" || sort !== "Latest";
+  const hasFilters = category !== "All" || sort !== "Latest";
 
   const content = (
     <>
       <section className="mb-10">
         <div className="bg-flowdark-card border border-flowdark-border rounded-2xl p-4">
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3">
-            <div className="flex items-center bg-flowdark-surface border border-flowdark-border rounded-xl px-4 focus-within:border-flowlime/50 transition">
-              <Search className="w-5 h-5 text-flowdark-muted shrink-0" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search workflows..."
-                className="w-full bg-transparent outline-none px-3 py-3 text-sm text-white placeholder:text-flowdark-muted"
-              />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
             <select
               value={category}
@@ -213,7 +192,7 @@ export default function Browse() {
           <p className="mt-2 text-sm text-flowdark-textSecondary">
             {workflows.length === 0
               ? "There are no workflows in the database yet."
-              : "Try changing your search or category filter."}
+              : "Try a different category."}
           </p>
           {hasFilters && (
             <button

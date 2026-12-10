@@ -28,7 +28,6 @@ export default function BuyerDashboard() {
   const [wallet, setWallet] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -52,10 +51,6 @@ export default function BuyerDashboard() {
   const purchasedIds = useMemo(() => new Set(ownedOrders.map((order) => order.workflow_id)), [ownedOrders]);
 
   const logout = () => { localStorage.clear(); sessionStorage.clear(); navigate("/login"); };
-  const submitSearch = (event) => {
-    event.preventDefault();
-    navigate(`/browse${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ""}`);
-  };
 
   const navItems = [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
@@ -80,7 +75,7 @@ export default function BuyerDashboard() {
       </aside>
 
       <div className="relative min-h-screen lg:pl-64">
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#091010]/85 backdrop-blur-xl"><div className="flex h-[78px] items-center gap-4 px-5 sm:px-8"><button onClick={() => setSidebarOpen(true)} className="text-slate-300 lg:hidden" aria-label="Open menu"><Menu /></button><form onSubmit={submitSearch} className="flex max-w-2xl flex-1 items-center rounded-xl border border-slate-600/70 bg-[#11191a]/80 px-4 py-2.5 focus-within:border-flowlime/60"><Search className="h-5 w-5 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} className="w-full bg-transparent px-3 text-sm text-white outline-none placeholder:text-slate-400" placeholder="Search workflows, categories, or keywords..." /><kbd className="hidden rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-slate-400 sm:block">Ctrl&nbsp; K</kbd></form><div className="flex items-center gap-3 border-l border-white/10 pl-3 sm:pl-5"><div className="flex h-10 w-10 items-center justify-center rounded-full border border-flowlime/60 bg-flowlime/10 font-semibold text-flowlime">{initials}</div><div className="hidden min-w-0 sm:block"><p className="truncate text-sm font-semibold">{user?.name || "FlowMart User"}</p><p className="truncate text-xs text-slate-400">{user?.email || "user@example.com"}</p></div></div></div></header>
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#091010]/85 backdrop-blur-xl"><div className="flex h-[78px] items-center gap-4 px-5 sm:px-8"><button onClick={() => setSidebarOpen(true)} className="text-slate-300 lg:hidden" aria-label="Open menu"><Menu /></button><div className="flex-1" /><div className="flex items-center gap-3 border-l border-white/10 pl-3 sm:pl-5"><div className="flex h-10 w-10 items-center justify-center rounded-full border border-flowlime/60 bg-flowlime/10 font-semibold text-flowlime">{initials}</div><div className="hidden min-w-0 sm:block"><p className="truncate text-sm font-semibold">{user?.name || "FlowMart User"}</p><p className="truncate text-xs text-slate-400">{user?.email || "user@example.com"}</p></div></div></div></header>
 
         <main className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10">
           <section className="flex flex-col justify-between gap-6 md:flex-row md:items-end"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-flowlime">Dashboard</p><h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Welcome back, <span className="text-flowlime">{userName}</span> <span className="inline-block">👋</span></h1><p className="mt-3 text-base text-slate-400">Discover and automate your work with ready-to-use workflows.</p></div><div className="rounded-2xl border border-flowlime/30 bg-flowlime/10 px-6 py-4 text-sm text-slate-200 shadow-[0_0_28px_rgba(183,255,60,.08)]"><Sparkles className="mr-2 inline h-5 w-5 text-flowlime" />“Automate Smarter.<br /><span className="pl-7">Work Better.”</span></div></section>
