@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     composio_api_key: Optional[str] = None
     frontend_url: str = "http://localhost:5173"
 
+    # Payments through Razorpay
+    razorpay_key_id: Optional[str] = None
+    razorpay_key_secret: Optional[str] = None
+    razorpay_webhook_secret: Optional[str] = None
+    payment_currency: str = "INR"
+
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
     def get_cors_origins(self) -> List[str]:

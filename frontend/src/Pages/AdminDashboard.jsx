@@ -19,6 +19,7 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import api from "../Services/api";
+import { ORDER_STATUS_STYLES } from "../Services/razorpay";
 
 const AUTOMATION_LABELS = {
   analyzing: "Analyzing",
@@ -520,8 +521,8 @@ const saveWorkflow = async (event) => {
           <div className="bg-flowdark-card border border-flowdark-border rounded-2xl overflow-hidden">
             {orders.length === 0 ? <p className="p-6 text-sm text-flowdark-textSecondary">No orders found.</p> : orders.slice(0, 5).map((order) => (
               <div key={order.id} className="flex items-center justify-between p-4 border-b border-flowdark-border last:border-0">
-                <div><p className="text-sm font-medium text-white">{order.workflow_name}</p><p className="text-xs text-flowdark-muted">{order.buyer_name} · {order.buyer_email}</p></div>
-                <span className="text-sm text-flowlime">₹{Number(order.amount).toFixed(2)}</span>
+                <div><p className="text-sm font-medium text-white">{order.workflow_name}</p><p className="text-xs text-flowdark-muted">{order.buyer_name} · {order.buyer_email}</p>{order.razorpay_payment_id && <p className="text-xs text-flowdark-muted">{order.razorpay_payment_id}{order.payment_method ? ` · ${order.payment_method}` : ""}</p>}</div>
+                <div className="flex items-center gap-3"><span className={`rounded-full border px-2.5 py-0.5 text-xs capitalize ${ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.pending}`}>{order.status}</span><span className="text-sm text-flowlime">₹{Number(order.amount).toFixed(2)}</span></div>
               </div>
             ))}
           </div>

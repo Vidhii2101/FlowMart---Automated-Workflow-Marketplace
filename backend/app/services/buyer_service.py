@@ -8,13 +8,17 @@ accounts. Admin values are already baked into the published runbook.
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ..models import Order, Workflow, WorkflowExecution, WorkflowInstallation
+from ..models import Order, OrderStatus, Workflow, WorkflowExecution, WorkflowInstallation
 from . import automation_service
 from .automation_service import execution_summary, missing_fields, resolve_connections, validate_values
 
 
 def get_purchased_workflow(db: Session, user_id: int, workflow_id: int) -> Workflow:
-    owned = db.query(Order.id).filter(Order.user_id == user_id, Order.workflow_id == workflow_id).first()
+    owned = (
+        db.query(Order.id)
+        .filter(Order.user_id == user_id, Order.workflow_id == workflow_id, Order.status == OrderStatus.COMPLETED)
+        .first()
+    )
     workflow = db.get(Workflow, workflow_id) if owned else None
     if workflow is None:
         raise HTTPException(404, "You have not purchased this workflow")
@@ -110,7 +114,12 @@ def state(db: Session, workflow: Workflow, user_id: int) -> dict:
 
 
 def list_purchased(db: Session, user_id: int) -> list[dict]:
-    orders = db.query(Order).filter(Order.user_id == user_id).order_by(Order.id.desc()).all()
+    orders = (
+        db.query(Order)
+        .filter(Order.user_id == user_id, Order.status == OrderStatus.COMPLETED)
+        .order_by(Order.id.desc())
+        .all()
+    )
     out = []
     for order in orders:
         workflow = order.workflow
@@ -127,6 +136,6 @@ def list_purchased(db: Session, user_id: int) -> list[dict]:
             "required_tools": workflow.required_tools or [],
             "installation_status": inst.status if inst else "not_started",
             "last_run": execution_summary(last[0], include_diagnostics=False) if last else None,
-            "purchased_at": order.created_at,
+            "purchased_at": order.paid_at or order.created_at,
         })
     return out

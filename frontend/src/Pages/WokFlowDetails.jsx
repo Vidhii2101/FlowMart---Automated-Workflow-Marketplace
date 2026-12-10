@@ -2,6 +2,7 @@ import { ArrowLeft, CheckCircle, Play, ShoppingCart } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../Services/api";
+import { isOwned, purchaseWorkflow as payForWorkflow } from "../Services/razorpay";
 import Navbar from "../Components/Navbar";
 
 export default function WorkflowDetails() {
@@ -12,6 +13,7 @@ export default function WorkflowDetails() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [owned, setOwned] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     api.get(`/workflows/${id}`)
@@ -19,18 +21,26 @@ export default function WorkflowDetails() {
       .catch((err) => setError(err.response?.data?.detail || "Unable to load workflow."))
       .finally(() => setLoading(false));
     api.get("/orders/me")
-      .then((response) => setOwned(response.data.some((order) => String(order.workflow_id) === String(id))))
+      .then((response) => setOwned(response.data.some((order) => String(order.workflow_id) === String(id) && isOwned(order))))
       .catch(() => {});
   }, [id]);
 
   const purchaseWorkflow = async () => {
+    setError("");
+    setMessage("");
+    setPaying(true);
     try {
-      const response = await api.post(`/orders/workflows/${id}/purchase`);
-      setMessage(`Purchase completed. Order #${response.data.id} is ready.`);
+      const order = await payForWorkflow(id);
+      setMessage(`Payment successful. Order #${order.id} is ready.`);
       setOwned(true);
+      navigate(`/my-workflows/${id}`);
     } catch (err) {
       if (err.response?.status === 401) navigate("/login");
-      else setError(err.response?.data?.detail || "Unable to purchase workflow.");
+      else if (err.response?.status === 409) setOwned(true);
+      else if (err.cancelled) setMessage("Payment cancelled. You can try again anytime.");
+      else setError(err.response?.data?.detail || err.message || "Unable to purchase workflow.");
+    } finally {
+      setPaying(false);
     }
   };
 
@@ -120,7 +130,7 @@ export default function WorkflowDetails() {
               </div>
 
               <p className="text-xs text-flowdark-muted mt-2">
-                One-time purchase
+                One-time purchase · Secure payment by Razorpay
               </p>
 
               {owned ? (
@@ -129,9 +139,9 @@ export default function WorkflowDetails() {
                   Set up &amp; run
                 </Link>
               ) : (
-                <button onClick={purchaseWorkflow} className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+                <button onClick={purchaseWorkflow} disabled={paying} className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover disabled:opacity-60 disabled:cursor-not-allowed text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
                   <ShoppingCart className="w-4 h-4" />
-                  Purchase Workflow
+                  {paying ? "Processing..." : Number(workflow.price) > 0 ? `Pay ₹${Number(workflow.price).toFixed(2)}` : "Get for Free"}
                 </button>
               )}
 

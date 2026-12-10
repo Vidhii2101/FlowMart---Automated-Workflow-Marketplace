@@ -10,7 +10,7 @@ from .models.workflow import Workflow
 from .routes.workflow import router as workflow_router
 from .routes.admin import router as admin_router
 from .routes.users import router as users_router
-from .routes.orders import router as orders_router, admin_router as admin_orders_router
+from .routes.orders import router as orders_router, admin_router as admin_orders_router, webhook_router as payments_webhook_router
 from .routes.misc import router as misc_router
 from .routes.admin_automation import router as admin_automation_router
 from .routes.connections import router as connections_router
@@ -54,6 +54,7 @@ app.include_router(admin_router)
 app.include_router(users_router)
 app.include_router(orders_router)
 app.include_router(admin_orders_router)
+app.include_router(payments_webhook_router)
 app.include_router(misc_router)
 app.include_router(admin_automation_router)
 app.include_router(connections_router)
