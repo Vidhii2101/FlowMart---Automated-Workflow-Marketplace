@@ -49,7 +49,7 @@ export default function About() {
             <ShieldCheck className="h-6 w-6 text-flowlime" />
             <h3 className="mt-4 text-lg font-semibold text-slate-900">Your accounts stay yours</h3>
             <p className="mt-2 text-sm leading-6 text-flowdark-textSecondary">
-              Workflows run with the app accounts you connect, and you can disconnect them at any time.
+              Workflows run with the app accounts you connect, and you can remove that access at any time from the app's own settings.
               Payments are handled by Razorpay; FlowMart never sees your card details.
             </p>
           </div>

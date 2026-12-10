@@ -8,6 +8,9 @@ import ForgotPassword from "./Pages/ForgotPassword";
 import About from "./Pages/About";
 import VerifyEmail from "./Pages/VerifyEmail";
 import ResetPassword from "./Pages/ResetPassword";
+import Privacy from "./Pages/Privacy";
+import Terms from "./Pages/Terms";
+import RefundPolicy from "./Pages/RefundPolicy";
 import Contact from "./Pages/Contact";
 import AdminBuyers from "./Admin/Buyers";
 import AdminOrders from "./Admin/Orders";
@@ -36,6 +39,9 @@ function App() {
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/refund-policy" element={<RefundPolicy />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/workflow/:id" element={<ProtectedRoute><WorkflowDetails /></ProtectedRoute>} />
         

@@ -15,11 +15,11 @@ Real users would hit these, so fix them first.
 ### 1.1 Forgot password ✅ Done
 Users now get a reset email; its link opens `/reset-password`, where they choose a new password. Links last 30 minutes and work once, and only the newest link works.
 
-### 1.2 Policy pages are missing
-- **Now:** the footer links to FAQ, Privacy Policy, Terms and Refund Policy, and the register page links to Terms & Conditions. All of them are `#` links to pages that don't exist.
-- **Why it matters:** Razorpay requires Privacy Policy, Terms, Refund & Cancellation and Contact pages on the site before it activates live payments.
-- **Fix:** add `/privacy`, `/terms`, `/refund-policy` and `/faq` pages and point the links at them. The policy text needs to come from the business.
-- **Files:** `frontend/src/Components/Footer.jsx`, `frontend/src/Pages/Register.jsx`, `frontend/src/App.jsx`
+### 1.2 Policy pages ✅ Done (business details still to fill in)
+`/privacy`, `/terms` and `/refund-policy` exist and are linked from the footer and the register page. Refund rule: workflow purchases and credits are non-refundable, except duplicate charges and payment errors.
+- **Before going live:** fill in the business name, address, support email, jurisdiction and effective date in `frontend/src/config/legal.js`. Placeholders show highlighted on the pages until then. The Contact page shows the same details.
+- Have the policies reviewed by someone qualified before relying on them.
+- There is no FAQ page; the footer's "Help & Support" link goes to Contact.
 
 ### 1.3 No limit on requests that send email
 - **Now:** nothing limits how often these can be called:

@@ -108,33 +108,33 @@ export default function Footer() {
 
             <div className="mt-4 space-y-2 text-[11px] text-flowdark-muted">
 
-              <a
-                href="#faq"
+              <Link
+                to="/contact"
                 className="block hover:text-flowlime"
               >
-                FAQ / Help
-              </a>
+                Help & Support
+              </Link>
 
-              <a
-                href="#privacy"
+              <Link
+                to="/privacy"
                 className="block hover:text-flowlime"
               >
                 Privacy Policy
-              </a>
+              </Link>
 
-              <a
-                href="#terms"
+              <Link
+                to="/terms"
                 className="block hover:text-flowlime"
               >
                 Terms & Conditions
-              </a>
+              </Link>
 
-              <a
-                href="#refund"
+              <Link
+                to="/refund-policy"
                 className="block hover:text-flowlime"
               >
                 Refund Policy
-              </a>
+              </Link>
 
             </div>
 

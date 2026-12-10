@@ -271,12 +271,13 @@ export default function Register() {
 
                 <span>
                   I agree to the{" "}
-                  <a
-                    href="#terms"
-                    className="text-flowlime hover:text-flowlime-hover"
-                  >
+                  <Link to="/terms" target="_blank" rel="noopener" className="text-flowlime hover:text-flowlime-hover">
                     Terms & Conditions
-                  </a>
+                  </Link>{" "}
+                  and{" "}
+                  <Link to="/privacy" target="_blank" rel="noopener" className="text-flowlime hover:text-flowlime-hover">
+                    Privacy Policy
+                  </Link>
                 </span>
               </label>
 

@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { CheckCircle2, Clock3, Mail, MessageSquare, Send } from "lucide-react";
+import { Building2, CheckCircle2, Clock3, Mail, MessageSquare, Send } from "lucide-react";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import api from "../Services/api";
+import { Detail } from "../Components/LegalPage";
+import { BUSINESS } from "../config/legal";
 
 function storedUser() {
   const raw = localStorage.getItem("user") || sessionStorage.getItem("user");
@@ -51,7 +53,8 @@ export default function Contact() {
           <div className="space-y-4">
             <Info icon={MessageSquare} title="What to include" text="The workflow name, and your order number (like #ORD0012) if it's about a purchase." />
             <Info icon={Clock3} title="Who reads it" text="Your message goes straight to the FlowMart team." />
-            <Info icon={Mail} title="We reply by email" text="Make sure the email address you enter is one you check." />
+            <Info icon={Mail} title="Email" text={<Detail value={BUSINESS.supportEmail} />} />
+            <Info icon={Building2} title={<Detail value={BUSINESS.name} />} text={<Detail value={BUSINESS.address} />} />
           </div>
 
           <form onSubmit={submit} className="rounded-2xl border border-flowdark-border bg-white p-6">
