@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle, ShoppingCart } from "lucide-react";
+import { ArrowLeft, CheckCircle, Play, ShoppingCart } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../Services/api";
@@ -11,18 +11,23 @@ export default function WorkflowDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [owned, setOwned] = useState(false);
 
   useEffect(() => {
     api.get(`/workflows/${id}`)
       .then((response) => setWorkflow(response.data))
       .catch((err) => setError(err.response?.data?.detail || "Unable to load workflow."))
       .finally(() => setLoading(false));
+    api.get("/orders/me")
+      .then((response) => setOwned(response.data.some((order) => String(order.workflow_id) === String(id))))
+      .catch(() => {});
   }, [id]);
 
   const purchaseWorkflow = async () => {
     try {
       const response = await api.post(`/orders/workflows/${id}/purchase`);
       setMessage(`Purchase completed. Order #${response.data.id} is ready.`);
+      setOwned(true);
     } catch (err) {
       if (err.response?.status === 401) navigate("/login");
       else setError(err.response?.data?.detail || "Unable to purchase workflow.");
@@ -118,18 +123,25 @@ export default function WorkflowDetails() {
                 One-time purchase
               </p>
 
-              <button onClick={purchaseWorkflow} className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
-                <ShoppingCart className="w-4 h-4" />
-                Purchase Workflow
-              </button>
+              {owned ? (
+                <Link to={`/my-workflows/${id}`} className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+                  <Play className="w-4 h-4" />
+                  Set up &amp; run
+                </Link>
+              ) : (
+                <button onClick={purchaseWorkflow} className="w-full mt-6 h-10 bg-flowlime hover:bg-flowlime-hover text-flowdark rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+                  <ShoppingCart className="w-4 h-4" />
+                  Purchase Workflow
+                </button>
+              )}
 
               {message && <p className="mt-4 text-xs text-flowlime">{message}</p>}
               {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
 
               <div className="border-t border-flowdark-border mt-6 pt-5">
                 <p className="text-xs text-flowdark-textSecondary">
-                  After purchase, this workflow will be available in your
-                  account under My Purchases.
+                  After purchase, connect your apps and run it from
+                  My Workflows.
                 </p>
               </div>
 

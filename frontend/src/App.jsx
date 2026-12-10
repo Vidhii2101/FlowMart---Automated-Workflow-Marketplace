@@ -13,6 +13,8 @@ import { CategoriesPage, OrdersPage, FavoritesPage, WalletPage, ProfilePage } fr
 import ProtectedRoute from "./Components/ProtectedRoute";
 import WorkflowSetup from "./Admin/WorkflowSetup";
 import OAuthCallback from "./Pages/OAuthCallback";
+import MyWorkflows from "./Pages/MyWorkflows";
+import RunWorkflow from "./Pages/RunWorkflow";
 
 function App() {
   return (
@@ -32,6 +34,8 @@ function App() {
   }
 />
         <Route path="/categories" element={<ProtectedRoute role="buyer"><CategoriesPage /></ProtectedRoute>} />
+        <Route path="/my-workflows" element={<ProtectedRoute role="buyer"><MyWorkflows /></ProtectedRoute>} />
+        <Route path="/my-workflows/:id" element={<ProtectedRoute role="buyer"><RunWorkflow /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute role="buyer"><OrdersPage /></ProtectedRoute>} />
         <Route path="/favorites" element={<ProtectedRoute role="buyer"><FavoritesPage /></ProtectedRoute>} />
         <Route path="/wallet" element={<ProtectedRoute role="buyer"><WalletPage /></ProtectedRoute>} />

@@ -249,7 +249,15 @@ Admin flow:
 6. **Test run:** runs the workflow now with your test values and accounts, and shows the result and tool calls.
 7. **Publish:** available after a successful test. Only published workflows are visible to buyers and can be bought. Changing the automation later requires *Unpublish* first, then a new test run.
 
-The buyer side (connecting their own apps, filling inputs and running a purchased workflow) is not built yet.
+Buyer flow:
+
+1. **Buy:** open a published workflow and click *Purchase Workflow*. The button then changes to *Set up & run*.
+2. **My Workflows:** the sidebar's *My Workflows* page (`/my-workflows`) lists every purchased workflow with its setup status and last run.
+3. **Connect apps:** on the workflow's page, click *Connect* for each app and sign in with your own account in the popup. If you have several accounts for an app, choose which one to use.
+4. **Fill in details:** enter the inputs the admin marked *Buyer fills in*, then *Save details*.
+5. **Run:** click *Run now*. The page shows progress and the result, and keeps a run history. Run it again any time.
+
+Each buyer's runs use only their own inputs and connected accounts. If an account has expired, the run is refused and the page asks you to reconnect. While the admin has a workflow unpublished for changes, buyers who own it see it as temporarily unavailable.
 
 Notes:
 
@@ -269,6 +277,7 @@ Notes:
 | `/newsletter` | Newsletter subscription |
 | `/admin/workflows/{id}/automation` | Admin: analyze the prompt, save inputs/apps, generate the runbook, test run, publish / unpublish |
 | `/connections` | Connect, verify and remove app accounts (Composio) |
+| `/my/workflows` | Buyer: purchased workflows, their setup (`/{id}`, `/{id}/setup`) and runs (`/{id}/run`) |
 | `/executions/{id}` | Poll the status and result of a run |
 
 See http://127.0.0.1:8000/docs for the full list of endpoints and request bodies.

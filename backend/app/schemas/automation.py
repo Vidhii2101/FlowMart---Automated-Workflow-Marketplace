@@ -17,3 +17,8 @@ class SetupRequest(BaseModel):
 
 class ConnectRequest(BaseModel):
     toolkit: str = Field(min_length=2, max_length=100)
+
+
+class BuyerSetupRequest(BaseModel):
+    field_values: Optional[dict[str, Any]] = None
+    connection_ids: Optional[list[int]] = None

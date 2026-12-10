@@ -15,6 +15,7 @@ export default function BuyerPageLayout({ title, description, children }) {
   const initials = user?.name ? user.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase() : "U";
   const items = [
     ["Dashboard", LayoutDashboard, "/dashboard"],
+    ["My Workflows", Workflow, "/my-workflows"],
     ["Browse Workflows", Search, "/browse"],
     ["Categories", Grid2X2, "/categories"],
     ["My Orders", Package, "/orders"],
@@ -28,7 +29,7 @@ export default function BuyerPageLayout({ title, description, children }) {
     <aside className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 bg-white/95 px-4 py-5 backdrop-blur-xl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between px-3"><Link to="/dashboard" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-flowlime text-black"><Zap className="h-6 w-6 fill-current" /></span><span><span className="block text-xl font-black">FLOW<span className="text-flowlime">MART</span></span><span className="block text-[10px] uppercase tracking-[.28em] text-slate-400">User portal</span></span></Link><button onClick={() => setOpen(false)} className="lg:hidden"><X size={20} /></button></div>
-        <nav className="mt-10 space-y-2">{items.map(([label, Icon, path]) => { const active = location.pathname === path; return <Link key={label} to={path} onClick={() => setOpen(false)} className={`flex items-center gap-4 rounded-xl px-4 py-3 text-sm transition ${active ? "border border-flowlime/70 bg-flowlime/15 font-semibold" : "text-slate-300 hover:bg-white/5 hover:text-flowlime"}`}><Icon size={20} className={active ? "text-flowlime" : ""} />{label}</Link>; })}<button onClick={logout} className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left text-sm text-slate-300 hover:bg-red-500/10 hover:text-red-300"><LogOut size={20} />Logout</button></nav>
+        <nav className="mt-10 space-y-2">{items.map(([label, Icon, path]) => { const active = location.pathname === path || (path !== "/dashboard" && location.pathname.startsWith(path + "/")); return <Link key={label} to={path} onClick={() => setOpen(false)} className={`flex items-center gap-4 rounded-xl px-4 py-3 text-sm transition ${active ? "border border-flowlime/70 bg-flowlime/15 font-semibold" : "text-slate-300 hover:bg-white/5 hover:text-flowlime"}`}><Icon size={20} className={active ? "text-flowlime" : ""} />{label}</Link>; })}<button onClick={logout} className="flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left text-sm text-slate-300 hover:bg-red-500/10 hover:text-red-300"><LogOut size={20} />Logout</button></nav>
         <div className="mt-auto rounded-2xl border border-flowlime/30 bg-flowlime/10 p-5"><Zap className="text-flowlime" /><h3 className="mt-3 font-bold text-flowlime">Go Pro</h3><p className="mt-2 text-xs leading-5 text-slate-300">Unlock exclusive workflows and early access to new templates.</p><button className="mt-4 w-full rounded-lg bg-flowlime px-3 py-2 text-xs font-bold text-black">Upgrade Now</button></div>
       </div>
     </aside>

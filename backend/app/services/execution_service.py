@@ -67,10 +67,22 @@ def start_test_run(db: Session, workflow: Workflow, admin_id: int) -> WorkflowEx
     )
     if inst is None or inst.status != "ready":
         raise HTTPException(409, {"code": "setup_incomplete", "message": "Connect the required apps and fill the test inputs first."})
+    return _start_run(db, workflow, inst, admin_id, "admin_test")
 
+
+def start_buyer_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user_id: int) -> WorkflowExecution:
+    """Run a purchased workflow with the buyer's own inputs and connected apps."""
+    if workflow.status != "published" or not workflow.runbook:
+        raise HTTPException(409, {"code": "unavailable", "message": "This workflow is temporarily unavailable. Try again later."})
+    if inst.status != "ready":
+        raise HTTPException(409, {"code": "setup_incomplete", "message": "Connect the required apps and fill in the inputs first."})
+    return _start_run(db, workflow, inst, user_id, "buyer_run")
+
+
+def _start_run(db: Session, workflow: Workflow, inst: WorkflowInstallation, user_id: int, trigger_type: str) -> WorkflowExecution:
     running = db.query(WorkflowExecution).filter(WorkflowExecution.running_lock == inst.id).first()
     if running:
-        raise HTTPException(409, {"code": "already_running", "execution_id": running.id})
+        raise HTTPException(409, {"code": "already_running", "execution_id": running.id, "message": "A run is already in progress."})
 
     _check_accounts_active(db, inst)
 
@@ -79,8 +91,8 @@ def start_test_run(db: Session, workflow: Workflow, admin_id: int) -> WorkflowEx
         id=str(uuid.uuid4()),
         workflow_id=workflow.id,
         installation_id=inst.id,
-        user_id=admin_id,
-        trigger_type="admin_test",
+        user_id=user_id,
+        trigger_type=trigger_type,
         status="queued",
         running_lock=inst.id,
         inputs_snapshot={k: v for k, v in (inst.field_values or {}).items() if k in buyer_keys},
@@ -92,7 +104,7 @@ def start_test_run(db: Session, workflow: Workflow, admin_id: int) -> WorkflowEx
     except IntegrityError:
         db.rollback()
         running = db.query(WorkflowExecution).filter(WorkflowExecution.running_lock == inst.id).first()
-        raise HTTPException(409, {"code": "already_running", "execution_id": running.id if running else None})
+        raise HTTPException(409, {"code": "already_running", "execution_id": running.id if running else None, "message": "A run is already in progress."})
     enqueue(execution.id)
     return execution
 
