@@ -24,6 +24,8 @@ from ..models import (
     WorkflowInstallation,
 )
 from . import agent_runner, composio_service, wallet_service
+from .automation_service import execution_summary
+from .run_events import hub
 
 log = logging.getLogger("flowmart.runs")
 
@@ -145,6 +147,7 @@ async def _worker() -> None:
 def start_worker() -> None:
     """Called from the app lifespan: recover, then start consuming the queue."""
     global _queue, _worker_task
+    hub.bind_loop(asyncio.get_running_loop())
     _queue = asyncio.Queue()
     for execution_id in recover():
         _queue.put_nowait(execution_id)
@@ -190,6 +193,7 @@ async def execute(execution_id: str) -> None:
         ex.status = "running"
         ex.started_at = _now()
         db.commit()
+        hub.publish(ex.id, {"type": "status", "run": execution_summary(ex, include_diagnostics=False)})
         runbook_at_start = workflow.runbook
 
         try:
@@ -200,6 +204,7 @@ async def execute(execution_id: str) -> None:
                 accounts=inst.connected_accounts or {},   # the runner's own accounts only
                 user_id=ex.user_id,
                 model_name=workflow.llm_model or settings.agent_llm_model,
+                on_event=lambda event: hub.publish_threadsafe(execution_id, event),
             )
             success, message = agent_runner.classify(output, inst.connected_toolkits or [])
             ex.status = "completed"
@@ -226,6 +231,10 @@ async def execute(execution_id: str) -> None:
             ex.completed_at = _now()
             ex.running_lock = None
             inst.last_run_at = ex.completed_at
+            # Keep the user-visible steps (labels only) with the run.
+            await asyncio.sleep(0)  # let step events queued by the agent thread land first
+            ex.result = {**(ex.result or {}), "steps": hub.finish(ex.id)}
             db.commit()
+            hub.publish(ex.id, {"type": "status", "run": execution_summary(ex, include_diagnostics=False)})
     finally:
         db.close()

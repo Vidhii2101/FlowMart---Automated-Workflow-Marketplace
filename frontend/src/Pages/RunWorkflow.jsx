@@ -4,6 +4,8 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Coins, Link2, ListChecks, Loade
 import api from "../Services/api";
 import BuyerPageLayout, { Panel } from "../Components/BuyerPageLayout";
 import { RunBadge } from "./MyWorkflows";
+import RunSteps from "../Components/RunSteps";
+import { watchRun } from "../Services/runSocket";
 
 const INPUT_TYPES = { email: "email", number: "number", url: "url", date: "date" };
 
@@ -44,20 +46,13 @@ export default function RunWorkflow() {
     return data;
   }, [id, applyState]);
 
-  const pollRun = useCallback((executionId) => {
-    clearInterval(pollRef.current);
-    pollRef.current = setInterval(async () => {
-      try {
-        const { data } = await api.get(`/executions/${executionId}`);
-        setRun(data);
-        if (data.status === "completed" || data.status === "failed") {
-          clearInterval(pollRef.current);
-          reload().catch(() => {});
-        }
-      } catch {
-        clearInterval(pollRef.current);
-      }
-    }, 2500);
+  // Live updates over a WebSocket (status and each step), not polling.
+  const followRun = useCallback((executionId) => {
+    pollRef.current?.();
+    pollRef.current = watchRun(executionId, {
+      onUpdate: setRun,
+      onDone: () => reload().catch(() => {}),
+    });
   }, [reload]);
 
   useEffect(() => {
@@ -66,12 +61,12 @@ export default function RunWorkflow() {
         applyState(data);
         const latest = data.active_run || data.runs?.[0] || null;
         setRun(latest);
-        if (data.active_run) pollRun(data.active_run.id);
+        if (data.active_run) followRun(data.active_run.id);
       })
       .catch((err) => setError(errorText(err, "Unable to load this workflow.")))
       .finally(() => setLoading(false));
-    return () => clearInterval(pollRef.current);
-  }, [id, applyState, pollRun]);
+    return () => pollRef.current?.();
+  }, [id, applyState, followRun]);
 
   const saveSetup = async (connectionIds) => {
     const body = { field_values: values };
@@ -145,11 +140,11 @@ export default function RunWorkflow() {
       }
       const { data } = await api.post(`/my/workflows/${id}/run`);
       setRun({ id: data.execution_id, status: "queued" });
-      pollRun(data.execution_id);
+      followRun(data.execution_id);
       reload().catch(() => {});
     } catch (err) {
       const detail = err.response?.data?.detail;
-      if (detail?.code === "already_running" && detail.execution_id) pollRun(detail.execution_id);
+      if (detail?.code === "already_running" && detail.execution_id) followRun(detail.execution_id);
       if (detail?.code === "reconnect_required") reload().catch(() => {});
       if (detail?.code === "insufficient_credits") reload().catch(() => {});
       setError(errorText(err, "Could not start the run."));
@@ -274,7 +269,7 @@ export default function RunWorkflow() {
             {run && (
               <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center justify-between"><p className="text-sm font-semibold">Latest run</p><RunBadge run={run} /></div>
-                {running && <p className="mt-2 text-sm text-slate-500">The workflow is working through its steps. This can take a minute or two.</p>}
+                <RunSteps run={run} />
                 {run.message && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{run.message}</p>}
                 {run.error && <p className="mt-2 whitespace-pre-wrap text-sm text-red-600">{run.error}</p>}
                 {run.completed_at && <p className="mt-2 text-xs text-slate-400">Finished {new Date(run.completed_at).toLocaleString()}</p>}

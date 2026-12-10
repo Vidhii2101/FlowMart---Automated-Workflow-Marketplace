@@ -379,6 +379,8 @@ def execution_summary(ex: WorkflowExecution | None, include_diagnostics: bool = 
         "queued_at": ex.queued_at,
         "started_at": ex.started_at,
         "completed_at": ex.completed_at,
+        # Labels and status only, safe for buyers; the tool inputs/outputs stay in diagnostics.
+        "steps": (ex.result or {}).get("steps", []),
     }
     if include_diagnostics:
         data["result"] = ex.result

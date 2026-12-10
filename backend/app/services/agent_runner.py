@@ -3,10 +3,12 @@ and Composio Tool Router tools pinned to the runner's own connected accounts."""
 
 import asyncio
 import json
+import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 from ..core.config import settings
-from . import composio_service
+from . import composio_service, run_events
 from .llm import LLMError, parse_json_object
 from .prompts import EXECUTOR_INSTRUCTIONS
 
@@ -15,8 +17,35 @@ MAX_LOG_ENTRIES = 40
 MAX_LOG_CHARS = 2000
 
 
+log = logging.getLogger("flowmart.runs")
+
+# Receives live step events (see run_events). Called from the agent's thread.
+StepCallback = Callable[[dict], None]
+
+
 class RunnerError(Exception):
     pass
+
+
+def _emit(on_event: StepCallback | None, event: dict) -> None:
+    if on_event is None:
+        return
+    try:
+        on_event(event)
+    except Exception:  # live updates must never break the run itself
+        log.exception("Publishing a run step failed")
+
+
+def _report_step(item, on_event: StepCallback | None) -> None:
+    raw = getattr(item, "raw_item", None)
+    if item.type == "tool_call_item":
+        call_id = getattr(raw, "call_id", None) or getattr(raw, "id", None)
+        if call_id:
+            _emit(on_event, run_events.step_started(call_id, getattr(raw, "name", "tool"), getattr(raw, "arguments", "")))
+    elif item.type == "tool_call_output_item":
+        call_id = raw.get("call_id") if isinstance(raw, dict) else getattr(raw, "call_id", None)
+        if call_id:
+            _emit(on_event, run_events.step_finished(call_id, item.output))
 
 
 def _date_context() -> str:
@@ -58,7 +87,8 @@ def _tool_log(new_items) -> list[dict]:
     return [calls[c] for c in order][:MAX_LOG_ENTRIES]
 
 
-async def _run_async(runbook: str, run_inputs: dict, toolkits: list[str], accounts: dict, user_id: int, model_name: str) -> dict:
+async def _run_async(runbook: str, run_inputs: dict, toolkits: list[str], accounts: dict, user_id: int, model_name: str,
+                     on_event: StepCallback | None = None) -> dict:
     from agents import Agent, ModelSettings, OpenAIChatCompletionsModel, Runner, set_tracing_disabled
     from openai import AsyncOpenAI
 
@@ -88,7 +118,11 @@ async def _run_async(runbook: str, run_inputs: dict, toolkits: list[str], accoun
         model=OpenAIChatCompletionsModel(model=model_name, openai_client=client),
         model_settings=ModelSettings(temperature=0, max_tokens=settings.agent_run_max_tokens),
     )
-    result = await Runner.run(agent, input=build_message(runbook, run_inputs), max_turns=settings.agent_run_max_turns)
+    # Streamed so each tool call can be shown to the user as it happens.
+    result = Runner.run_streamed(agent, input=build_message(runbook, run_inputs), max_turns=settings.agent_run_max_turns)
+    async for event in result.stream_events():
+        if event.type == "run_item_stream_event":
+            _report_step(event.item, on_event)
     usage = result.context_wrapper.usage
     return {
         "final_output": str(result.final_output or ""),
@@ -102,14 +136,15 @@ async def _run_async(runbook: str, run_inputs: dict, toolkits: list[str], accoun
     }
 
 
-async def run_runbook(runbook: str, run_inputs: dict, toolkits: list[str], accounts: dict, user_id: int, model_name: str) -> dict:
+async def run_runbook(runbook: str, run_inputs: dict, toolkits: list[str], accounts: dict, user_id: int, model_name: str,
+                      on_event: StepCallback | None = None) -> dict:
     """Run in a separate thread with its own event loop: Composio tool calls are
     blocking HTTP calls and must not stall the API's event loop."""
     if not settings.openrouter_api_key:
         raise RunnerError("OPENROUTER_API_KEY is not set in backend/.env")
 
     def _thread():
-        return asyncio.run(_run_async(runbook, run_inputs, toolkits, accounts, user_id, model_name))
+        return asyncio.run(_run_async(runbook, run_inputs, toolkits, accounts, user_id, model_name, on_event))
 
     try:
         return await asyncio.wait_for(asyncio.to_thread(_thread), timeout=settings.agent_run_timeout_seconds)

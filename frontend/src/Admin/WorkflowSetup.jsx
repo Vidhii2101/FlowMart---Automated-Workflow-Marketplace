@@ -19,6 +19,8 @@ import {
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import api from "../Services/api";
+import RunSteps from "../Components/RunSteps";
+import { watchRun } from "../Services/runSocket";
 
 const FIELD_TYPES = ["string", "email", "number", "url", "text", "date"];
 const STATUS_LABELS = {
@@ -115,6 +117,13 @@ export default function WorkflowSetup() {
     }
   }, [id, applyState]);
 
+  // Live updates over a WebSocket (status and each step), not polling.
+  // When the run ends, reload to get the full result with the tool log.
+  const followRun = useCallback((executionId) => {
+    pollRef.current?.();
+    pollRef.current = watchRun(executionId, { onUpdate: setRun, onDone: () => load() });
+  }, [load]);
+
   const analyze = useCallback(
     () => call("analyze", () => api.post(`/admin/workflows/${id}/automation/analyze`, { prompt })),
     [call, id, prompt]
@@ -128,6 +137,9 @@ export default function WorkflowSetup() {
         applyState(response.data);
         setLoading(false);
         const data = response.data;
+        if (data.last_test_run && ["queued", "running"].includes(data.last_test_run.status)) {
+          followRun(data.last_test_run.id);
+        }
         if (data.prompt && !data.automation_status && !autoAnalyzed.current) {
           autoAnalyzed.current = true;
           call("analyze", () => api.post(`/admin/workflows/${id}/automation/analyze`, {}));
@@ -137,8 +149,8 @@ export default function WorkflowSetup() {
         setError(errorText(err, "Unable to load workflow."));
         setLoading(false);
       });
-    return () => clearInterval(pollRef.current);
-  }, [id, applyState, call]);
+    return () => pollRef.current?.();
+  }, [id, applyState, call, followRun]);
 
   const saveSetup = (regenerate = false) =>
     call("save", () =>
@@ -194,27 +206,11 @@ export default function WorkflowSetup() {
     }
   };
 
-  const pollRun = (executionId) => {
-    clearInterval(pollRef.current);
-    pollRef.current = setInterval(async () => {
-      try {
-        const { data } = await api.get(`/executions/${executionId}`);
-        setRun(data);
-        if (data.status === "completed" || data.status === "failed") {
-          clearInterval(pollRef.current);
-          load();
-        }
-      } catch {
-        clearInterval(pollRef.current);
-      }
-    }, 2500);
-  };
-
   const testRun = async () => {
     const response = await call("test", () => api.post(`/admin/workflows/${id}/automation/test-run`));
     if (response) {
       setRun({ id: response.data.execution_id, status: "queued" });
-      pollRun(response.data.execution_id);
+      followRun(response.data.execution_id);
     }
   };
 
@@ -443,6 +439,7 @@ export default function WorkflowSetup() {
                     {!running && !(run.status === "completed" && run.success) && <XCircle className="w-4 h-4 text-red-400" />}
                     {running ? `Run ${run.status}` : run.success ? "Test succeeded" : "Test failed"}
                   </p>
+                  <RunSteps run={run} />
                   {run.message && <p className="mt-2 text-sm text-flowdark-text whitespace-pre-wrap">{run.message}</p>}
                   {run.error && <p className="mt-2 text-sm text-red-300 whitespace-pre-wrap">{run.error}</p>}
                   {run.result?.tool_log?.length > 0 && (
