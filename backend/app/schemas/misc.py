@@ -6,8 +6,12 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    token: str
-    password: str
+    token: str = Field(min_length=10, max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class ResetTokenCheckRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
 
 
 class NewsletterRequest(BaseModel):

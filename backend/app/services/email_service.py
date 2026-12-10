@@ -86,6 +86,18 @@ def send_verification_email(to: str, name: str, link: str) -> None:
     send_email(to, "Verify your FlowMart email", text, _layout("Verify your email", body))
 
 
+def send_password_reset_email(to: str, name: str, link: str) -> None:
+    minutes = settings.password_reset_expire_minutes
+    text = (f"Hi {name},\n\nWe received a request to reset your FlowMart password. Choose a new password here:\n\n"
+            f"{link}\n\nThis link expires in {minutes} minutes and can be used once. "
+            "If you didn't ask for this, ignore this email; your password won't change.")
+    body = f"""
+      <p style="margin:0 0 20px;font-size:14px;line-height:22px;color:#475569">Hi {html.escape(name)},<br>We received a request to reset your FlowMart password.</p>
+      <p style="margin:0 0 20px"><a href="{html.escape(link)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:10px">Reset password</a></p>
+      <p style="margin:0;font-size:12px;line-height:18px;color:#64748b">This link expires in {minutes} minutes and can be used once. Your password won't change unless you open it and choose a new one.<br>If the button doesn't work, copy this link into your browser:<br><a href="{html.escape(link)}" style="color:#2563eb;word-break:break-all">{html.escape(link)}</a></p>"""
+    send_email(to, "Reset your FlowMart password", text, _layout("Reset your password", body))
+
+
 def send_login_otp_email(to: str, name: str, otp: str) -> None:
     minutes = settings.login_otp_expire_minutes
     text = (f"Hi {name},\n\nYour FlowMart login code is: {otp}\n\nIt expires in {minutes} minutes. "

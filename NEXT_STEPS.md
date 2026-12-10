@@ -12,10 +12,8 @@ The work below is in priority order.
 
 Real users would hit these, so fix them first.
 
-### 1.1 Forgot password sends no email
-- **Now:** `POST /auth/forgot-password` creates a reset token but sends no email. Outside production, the token comes back in the response and the page shows it. In production, users have no way to reset their password.
-- **Fix:** email a reset link (`FRONTEND_URL/reset-password?token=…`) with `email_service`, the same way verification links work. Add a `/reset-password` page and remove `demo_token`.
-- **Files:** `backend/app/routes/misc.py`, `backend/app/services/email_service.py`, `frontend/src/Pages/ForgotPassword.jsx`
+### 1.1 Forgot password ✅ Done
+Users now get a reset email; its link opens `/reset-password`, where they choose a new password. Links last 30 minutes and work once, and only the newest link works.
 
 ### 1.2 Policy pages are missing
 - **Now:** the footer links to FAQ, Privacy Policy, Terms and Refund Policy, and the register page links to Terms & Conditions. All of them are `#` links to pages that don't exist.

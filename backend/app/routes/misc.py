@@ -1,48 +1,33 @@
-import hashlib
-import secrets
-from datetime import datetime, timedelta, timezone
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from ..core.config import settings
-from ..core.security import hash_password
 from ..database.connection import get_db
 from ..models.newsletter import NewsletterSubscription
-from ..models.password_reset import PasswordResetToken
 from ..models.user import User
 from ..auth_dependency import get_optional_user
 from ..models.contact import ContactMessage
-from ..schemas.misc import ContactRequest, ForgotPasswordRequest, NewsletterRequest, ResetPasswordRequest
+from ..schemas.misc import ContactRequest, ForgotPasswordRequest, NewsletterRequest, ResetPasswordRequest, ResetTokenCheckRequest
+from ..services import auth_service
 
 router = APIRouter(tags=["Account"])
 
 
 @router.post("/auth/forgot-password")
 def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email.lower()).first()
-    response = {"message": "If an account exists, reset instructions have been created."}
-    if user and user.password:
-        raw_token = secrets.token_urlsafe(32)
-        db.add(PasswordResetToken(user_id=user.id, token_hash=hashlib.sha256(raw_token.encode()).hexdigest(), expires_at=datetime.now(timezone.utc) + timedelta(minutes=30)))
-        db.commit()
-        if settings.environment != "production":
-            response["demo_token"] = raw_token
-    return response
+    """Email a password reset link. Same answer whether or not the account exists."""
+    return auth_service.request_password_reset(db, data.email)
+
+
+@router.post("/auth/reset-password/check")
+def check_reset_link(data: ResetTokenCheckRequest, db: Session = Depends(get_db)):
+    """Used by the reset page to show an expired or used link before the form."""
+    return auth_service.check_reset_token(db, data.token)
 
 
 @router.post("/auth/reset-password")
 def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
-    token_hash = hashlib.sha256(data.token.encode()).hexdigest()
-    record = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == token_hash, PasswordResetToken.used_at.is_(None)).first()
-    expires_at = record.expires_at.replace(tzinfo=timezone.utc) if record and record.expires_at.tzinfo is None else (record.expires_at if record else None)
-    if not record or expires_at < datetime.now(timezone.utc):
-        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
-    user = db.query(User).filter(User.id == record.user_id).first()
-    user.password = hash_password(data.password)
-    record.used_at = datetime.now(timezone.utc)
-    db.commit()
-    return {"message": "Password updated successfully"}
+    auth_service.reset_password(db, data.token, data.password)
+    return {"message": "Your password has been changed. Log in with your new password."}
 
 
 @router.post("/newsletter/subscribe")

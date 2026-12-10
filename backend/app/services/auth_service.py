@@ -16,7 +16,8 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
-from ..models import EmailVerificationToken, LoginOtp, User
+from ..core.security import hash_password
+from ..models import EmailVerificationToken, LoginOtp, PasswordResetToken, User
 from . import email_service
 
 log = logging.getLogger("flowmart.auth")
@@ -210,4 +211,80 @@ def verify_login_otp(db: Session, challenge_id: str, otp: str) -> User:
     db.commit()
     if user is None or not user.is_active:
         raise HTTPException(401, "Invalid email or password")
+    return user
+
+
+# --- Password reset -----------------------------------------------------------
+
+RESET_GENERIC = "If an account exists for that email, we've sent a link to reset your password."
+
+
+def request_password_reset(db: Session, email: str) -> dict:
+    """Email a reset link. The answer is the same whether or not the account
+    exists, so it can't be used to discover accounts. Sending a new link makes
+    older unused links stop working."""
+    response = {"message": RESET_GENERIC, "resend_in": settings.password_reset_resend_seconds}
+    user = db.query(User).filter(User.email == email.lower()).first()
+    if user is None or not user.is_active:
+        return response
+
+    latest = (db.query(PasswordResetToken).filter(PasswordResetToken.user_id == user.id)
+              .order_by(PasswordResetToken.id.desc()).first())
+    if latest is not None:
+        wait = settings.password_reset_resend_seconds - (_now() - _aware(latest.created_at)).total_seconds()
+        if wait > 0:  # quietly skip: protects the inbox from repeated requests
+            return {**response, "resend_in": int(wait) + 1}
+
+    now = _now()
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)
+    ).update({PasswordResetToken.used_at: now}, synchronize_session=False)
+    raw = secrets.token_urlsafe(32)
+    db.add(PasswordResetToken(
+        user_id=user.id, token_hash=_sha256(raw), created_at=now,
+        expires_at=now + timedelta(minutes=settings.password_reset_expire_minutes),
+    ))
+    db.commit()
+
+    link = f"{settings.frontend_url.rstrip('/')}/reset-password?{urlencode({'token': raw})}"
+    try:
+        email_service.send_password_reset_email(user.email, user.name, link)
+    except email_service.EmailError:
+        log.error("Password reset email for user %s could not be sent", user.id)
+    return response
+
+
+def _valid_reset_token(db: Session, raw_token: str) -> tuple[PasswordResetToken, User]:
+    record = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == _sha256(raw_token or "")).first()
+    user = db.get(User, record.user_id) if record else None
+    if record is None or user is None or not user.is_active or record.used_at is not None:
+        raise HTTPException(400, {"code": "invalid_token",
+                                  "message": "This reset link is invalid or has already been used. Request a new one."})
+    if _aware(record.expires_at) < _now():
+        raise HTTPException(400, {"code": "expired_token",
+                                  "message": "This reset link has expired. Request a new one."})
+    return record, user
+
+
+def check_reset_token(db: Session, raw_token: str) -> dict:
+    """Lets the reset page say up front whether the link still works."""
+    _, user = _valid_reset_token(db, raw_token)
+    return {"valid": True, "email": _mask(user.email)}
+
+
+def reset_password(db: Session, raw_token: str, new_password: str) -> User:
+    record, user = _valid_reset_token(db, raw_token)
+    now = _now()
+    user.password = hash_password(new_password)
+    # Opening a link sent to this inbox proves the address belongs to the user.
+    if not user.email_verified:
+        user.email_verified = True
+        user.email_verified_at = now
+    record.used_at = now
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)
+    ).update({PasswordResetToken.used_at: now}, synchronize_session=False)
+    # A login code issued with the old password must not work any more.
+    db.query(LoginOtp).filter(LoginOtp.user_id == user.id).delete(synchronize_session=False)
+    db.commit()
     return user

@@ -18,6 +18,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const verifiedEmail = location.state?.verifiedEmail || "";
+  const passwordChanged = Boolean(location.state?.passwordChanged);
 
   const [email, setEmail] = useState(verifiedEmail);
   const [password, setPassword] = useState("");
@@ -110,6 +111,12 @@ export default function Login() {
                 Login to your FlowMart account to manage your workflows
               </p>
             </div>
+
+            {passwordChanged && !error && (
+              <div className="mb-4 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-[11px] text-green-700">
+                Your password has been changed. Log in with your new password.
+              </div>
+            )}
 
             {verifiedEmail && !error && (
               <div className="mb-4 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-[11px] text-green-700">

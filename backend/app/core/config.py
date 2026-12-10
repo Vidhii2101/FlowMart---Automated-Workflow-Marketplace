@@ -56,6 +56,8 @@ class Settings(BaseSettings):
     login_otp_expire_minutes: int = 10
     login_otp_resend_seconds: int = 30
     login_otp_max_attempts: int = 5
+    password_reset_expire_minutes: int = 30
+    password_reset_resend_seconds: int = 60
 
     # Wallet credits
     signup_bonus_credits: int = 10
