@@ -13,6 +13,8 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../Services/api";
 import Navbar from "../Components/Navbar";
 import GoogleSignInButton from "../Components/GoogleSignInButton";
+import ResendVerification from "../Components/ResendVerification";
+import { MailCheck } from "lucide-react";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [registered, setRegistered] = useState(null);
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -55,17 +58,14 @@ export default function Register() {
     try {
       setLoading(true);
 
-      await api.post("/auth/register", {
+      const { data } = await api.post("/auth/register", {
         name,
         email,
         password,
       });
 
-      setSuccess("Account created successfully!");
-
-      setTimeout(() => {
-        navigate("/login");
-      }, 1200);
+      // The account stays inactive until the emailed link is opened.
+      setRegistered({ email: data.user.email, message: data.message, sent: data.verification_email_sent });
     } catch (err) {
       setError(
         err.response?.data?.detail ||
@@ -91,6 +91,29 @@ export default function Register() {
       setLoading(false);
     }
   };
+
+  if (registered) {
+    return (
+      <>
+        <Navbar />
+        <main className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-flowdark px-4 py-12">
+          <div className="w-full max-w-[450px] rounded-2xl border border-flowdark-border bg-flowdark-card p-9 text-center shadow-glow-sm">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-flowlime/30 bg-flowlime/10">
+              <MailCheck className="h-6 w-6 text-flowlime" />
+            </div>
+            <h1 className="mt-4 text-[22px] font-bold text-slate-900">Check your email</h1>
+            <p className="mt-2 text-[13px] text-flowdark-textSecondary">
+              {registered.sent ? <>We sent a verification link to <span className="font-semibold text-slate-900">{registered.email}</span>. Click <b>Verify email</b> in that message to activate your account.</> : registered.message}
+            </p>
+            <div className="mt-6 text-left">
+              <ResendVerification initialEmail={registered.email} lockEmail startCooldown={registered.sent ? 60 : 0} />
+            </div>
+            <Link to="/login" className="mt-6 inline-block text-[12px] font-semibold text-flowlime hover:underline">Go to login</Link>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   return (
     <>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   UserRound,
   Mail,
@@ -11,27 +11,37 @@ import {
 import api from "../Services/api";
 import Navbar from "../Components/Navbar";
 import GoogleSignInButton from "../Components/GoogleSignInButton";
+import OtpModal from "../Components/OtpModal";
+import ResendVerification from "../Components/ResendVerification";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const verifiedEmail = location.state?.verifiedEmail || "";
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(verifiedEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [challenge, setChallenge] = useState(null);
+
+  const finishLogin = ({ access_token, user }) => {
+    const storage = rememberMe ? localStorage : sessionStorage;
+    storage.setItem("access_token", access_token);
+    storage.setItem("user", JSON.stringify(user));
+    navigate(user.role === "admin" ? "/admin/dashboard" : "/dashboard");
+  };
 
   const handleGoogleCredential = async (credential) => {
     setError("");
     try {
       setLoading(true);
       const result = await api.post("/auth/google", { credential });
-      const storage = rememberMe ? localStorage : sessionStorage;
-      storage.setItem("access_token", result.data.access_token);
-      storage.setItem("user", JSON.stringify(result.data.user));
-      navigate(result.data.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
+      finishLogin(result.data);
     } catch (err) {
       setError(err.response?.data?.detail || "Google sign-in failed.");
     } finally {
@@ -50,33 +60,20 @@ export default function Login() {
       return;
     }
 
+    setUnverifiedEmail("");
     try {
       setLoading(true);
-const response = await api.post("/auth/login", {
-  email,
-  password,
-});
-
-      const { access_token, user } = response.data;
-
-      if (rememberMe) {
-        localStorage.setItem("access_token", access_token);
-        localStorage.setItem("user", JSON.stringify(user));
-      } else {
-        sessionStorage.setItem("access_token", access_token);
-        sessionStorage.setItem("user", JSON.stringify(user));
-      }
-
-      if (user.role === "admin") {
-        navigate("/admin/dashboard");
-      } else {
-        navigate("/dashboard");
-      }
+      // Step 1: check the password. The server then emails a 6-digit code.
+      const { data } = await api.post("/auth/login", { email, password });
+      setChallenge(data);
     } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-          "Invalid email or password."
-      );
+      const detail = err.response?.data?.detail;
+      if (detail?.code === "email_not_verified") {
+        setUnverifiedEmail(detail.email || email);
+        setError(detail.message);
+      } else {
+        setError(typeof detail === "string" ? detail : detail?.message || "Invalid email or password.");
+      }
     } finally {
       setLoading(false);
     }
@@ -114,10 +111,21 @@ const response = await api.post("/auth/login", {
               </p>
             </div>
 
+            {verifiedEmail && !error && (
+              <div className="mb-4 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-[11px] text-green-700">
+                Your email is verified. Log in to continue.
+              </div>
+            )}
+
             {/* Error */}
             {error && (
               <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-400">
                 {error}
+              </div>
+            )}
+            {unverifiedEmail && (
+              <div className="mb-4">
+                <ResendVerification initialEmail={unverifiedEmail} lockEmail />
               </div>
             )}
 
@@ -252,6 +260,14 @@ const response = await api.post("/auth/login", {
         </div>
       </main>
 
+
+      {challenge && (
+        <OtpModal
+          challenge={challenge}
+          onVerified={finishLogin}
+          onClose={(message) => { setChallenge(null); if (message) setError(message); }}
+        />
+      )}
     </div>
   );
 }

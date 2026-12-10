@@ -15,7 +15,7 @@ def seed_admin(db: Session) -> None:
         return
     admin = db.query(User).filter(User.email == email).first()
     if admin is None:
-        db.add(User(name=settings.admin_name, email=email, password=hash_password(password), role="admin", auth_provider="password"))
+        db.add(User(name=settings.admin_name, email=email, password=hash_password(password), role="admin", auth_provider="password", email_verified=True))
     else:
         admin.role = "admin"
         admin.name = settings.admin_name
@@ -28,7 +28,7 @@ def seed_demo_data(db: Session) -> None:
 
     demo_user = db.query(User).filter(User.email == "demo@flowmart.local").first()
     if demo_user is None:
-        demo_user = User(name="Demo Buyer", email="demo@flowmart.local", password=hash_password("Demo@123456"), role="buyer", auth_provider="password")
+        demo_user = User(name="Demo Buyer", email="demo@flowmart.local", password=hash_password("Demo@123456"), role="buyer", auth_provider="password", email_verified=True)
         db.add(demo_user)
         db.flush()
         from ..services.wallet_service import grant_signup_bonus

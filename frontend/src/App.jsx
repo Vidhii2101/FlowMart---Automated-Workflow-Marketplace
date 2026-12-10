@@ -6,6 +6,7 @@ import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import ForgotPassword from "./Pages/ForgotPassword";
 import About from "./Pages/About";
+import VerifyEmail from "./Pages/VerifyEmail";
 import Contact from "./Pages/Contact";
 import AdminBuyers from "./Admin/Buyers";
 import AdminOrders from "./Admin/Orders";
@@ -31,6 +32,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/workflow/:id" element={<ProtectedRoute><WorkflowDetails /></ProtectedRoute>} />

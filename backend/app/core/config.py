@@ -39,6 +39,24 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: Optional[str] = None
     payment_currency: str = "INR"
 
+    # Outgoing email (SMTP). Without SMTP_HOST, emails are printed to the
+    # server log instead of sent (not allowed when ENVIRONMENT=production).
+    smtp_host: Optional[str] = None
+    smtp_port: int = 587
+    smtp_username: Optional[str] = None
+    smtp_password: Optional[str] = None
+    smtp_use_tls: bool = True        # STARTTLS (port 587)
+    smtp_use_ssl: bool = False       # implicit TLS (port 465)
+    mail_from_email: Optional[str] = None
+    mail_from_name: str = "FlowMart"
+
+    # Account security
+    email_verification_expire_hours: int = 24
+    verification_resend_seconds: int = 60
+    login_otp_expire_minutes: int = 10
+    login_otp_resend_seconds: int = 30
+    login_otp_max_attempts: int = 5
+
     # Wallet credits
     signup_bonus_credits: int = 10
     run_cost_credits: int = 5          # charged per buyer run (admin runs are free)

@@ -15,4 +15,6 @@ class User(Base):
     auth_provider = Column(String(20), default="password", nullable=False)
     google_sub = Column(String(255), unique=True, nullable=True, index=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    email_verified = Column(Boolean, default=False, nullable=False)
+    email_verified_at = Column(UTCDateTime, nullable=True)
     created_at = Column(UTCDateTime, server_default=func.now(), nullable=False)

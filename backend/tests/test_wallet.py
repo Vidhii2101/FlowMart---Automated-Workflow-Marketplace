@@ -66,8 +66,9 @@ def rzp(monkeypatch):
 def register(name="Buyer", email="buyer@example.com"):
     r = client.post("/auth/register", json={"name": name, "email": email, "password": "Password123"})
     assert r.status_code == 201, r.text
-    token = create_access_token({"user_id": r.json()["id"], "role": "buyer"})
-    return r.json()["id"], {"Authorization": f"Bearer {token}"}
+    user_id = r.json()["user"]["id"]
+    token = create_access_token({"user_id": user_id, "role": "buyer"})
+    return user_id, {"Authorization": f"Bearer {token}"}
 
 
 def ready_install(db, user_id):

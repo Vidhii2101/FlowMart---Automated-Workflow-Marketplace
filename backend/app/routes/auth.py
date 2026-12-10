@@ -6,14 +6,17 @@ from sqlalchemy.orm import Session
 from ..auth_utils import hash_password, verify_password, create_access_token
 from ..database.connection import get_db
 from ..models.user import User
-from ..schemas.auth import AuthResponse, GoogleLoginRequest, LoginRequest, PublicUser, RegisterRequest
+from ..schemas.auth import (
+    AuthResponse, GoogleLoginRequest, LoginChallengeResponse, LoginRequest, RegisterRequest, RegisterResponse,
+    ResendOtpRequest, ResendVerificationRequest, VerifyEmailRequest, VerifyOtpRequest,
+)
 from ..core.config import settings
-from ..services import wallet_service
+from ..services import auth_service, wallet_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-@router.post("/register", response_model=PublicUser, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 def register(user_data: RegisterRequest, db: Session = Depends(get_db)):
 
     # Check whether email already exists
@@ -44,8 +47,27 @@ def register(user_data: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_user)
 
-    return new_user
-@router.post("/login", response_model=AuthResponse)
+    # The account can't log in until the emailed link is opened.
+    sent = auth_service.send_verification(db, new_user)
+    return RegisterResponse(
+        user=new_user,
+        verification_email_sent=sent,
+        message=("We've sent a verification link to your email. Open it to activate your account." if sent
+                 else "Your account was created, but we couldn't send the verification email. Use 'Resend email' to try again."),
+    )
+
+
+@router.post("/verify-email")
+def verify_email(data: VerifyEmailRequest, db: Session = Depends(get_db)):
+    """Called by the frontend /verify-email page with the token from the emailed link."""
+    user = auth_service.verify_email(db, data.token)
+    return {"message": "Your email is verified. You can log in now.", "email": user.email}
+
+
+@router.post("/resend-verification")
+def resend_verification(data: ResendVerificationRequest, db: Session = Depends(get_db)):
+    return auth_service.resend_verification(db, data.email)
+@router.post("/login", response_model=LoginChallengeResponse)
 def login(
     user_data: LoginRequest,
     db: Session = Depends(get_db)
@@ -68,12 +90,31 @@ def login(
             detail="Invalid email or password"
         )
 
-    access_token = create_access_token({
-        "user_id": user.id,
-        "role": user.role
-    })
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "email_not_verified",
+                "email": user.email,
+                "message": "Please verify your email first. Check your inbox for the link we sent.",
+            },
+        )
 
+    # Password is right: email a one-time code. The token is issued by /login/verify-otp.
+    return auth_service.start_login_challenge(db, user)
+
+
+@router.post("/login/verify-otp", response_model=AuthResponse)
+def verify_login_otp(data: VerifyOtpRequest, db: Session = Depends(get_db)):
+    user = auth_service.verify_login_otp(db, data.challenge_id, data.otp)
+    access_token = create_access_token({"user_id": user.id, "role": user.role})
     return AuthResponse(access_token=access_token, user=user)
+
+
+@router.post("/login/resend-otp", response_model=LoginChallengeResponse)
+def resend_login_otp(data: ResendOtpRequest, db: Session = Depends(get_db)):
+    """Email a new code. The previous code stops working."""
+    return auth_service.resend_login_otp(db, data.challenge_id)
 
 
 @router.post("/google", response_model=AuthResponse)
@@ -92,7 +133,8 @@ def google_login(user_data: GoogleLoginRequest, db: Session = Depends(get_db)):
 
     user = db.query(User).filter(User.google_sub == google_sub).first() or db.query(User).filter(User.email == email).first()
     if user is None:
-        user = User(name=claims.get("name") or email.split("@")[0], email=email, google_sub=google_sub, auth_provider="google", role="buyer")
+        user = User(name=claims.get("name") or email.split("@")[0], email=email, google_sub=google_sub, auth_provider="google", role="buyer",
+                    email_verified=True, email_verified_at=auth_service._now())
         db.add(user)
         db.flush()
         wallet_service.grant_signup_bonus(db, user)
@@ -101,6 +143,9 @@ def google_login(user_data: GoogleLoginRequest, db: Session = Depends(get_db)):
             raise HTTPException(status_code=403, detail="User account is disabled")
         user.google_sub = google_sub
         user.auth_provider = "google"
+        if not user.email_verified:  # Google has confirmed this address
+            user.email_verified = True
+            user.email_verified_at = auth_service._now()
     db.commit()
     db.refresh(user)
     return AuthResponse(access_token=create_access_token({"user_id": user.id, "role": user.role}), user=user)
