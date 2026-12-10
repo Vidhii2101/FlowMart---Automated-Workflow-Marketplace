@@ -5,6 +5,7 @@ from .auth_utils import decode_access_token
 
 
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
@@ -35,3 +36,16 @@ def require_admin(
         )
 
     return current_user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security)
+):
+    """The logged-in user, or None for a visitor. An expired or invalid
+    token is treated as a visitor, so public pages still load."""
+    if credentials is None:
+        return None
+    payload = decode_access_token(credentials.credentials)
+    if not payload or "user_id" not in payload or "role" not in payload:
+        return None
+    return payload

@@ -1,13 +1,25 @@
-import { Search, X, ArrowRight, Zap, Mail, FileSpreadsheet, MessageSquare, Share2, FileText, Sparkles, CheckSquare, Cloud, Workflow } from "lucide-react";
+import { Search, X, ArrowRight, Lock, Zap, Mail, FileSpreadsheet, MessageSquare, Share2, FileText, Sparkles, CheckSquare, Cloud, Workflow } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import BuyerPageLayout from "../Components/BuyerPageLayout";
 import api from "../Services/api";
 
+function getLoggedInUser() {
+  const token = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
+  const raw = localStorage.getItem("user") || sessionStorage.getItem("user");
+  if (!token || !raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
 export default function Browse() {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [searchParams] = useSearchParams();
+  const [user] = useState(getLoggedInUser);
+  const isLoggedIn = Boolean(user);
+  const showSidebar = user?.role === "buyer";
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const [category, setCategory] = useState(searchParams.get("category") || "All");
   const [sort, setSort] = useState("Latest");
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,12 +56,10 @@ export default function Browse() {
         if (isMounted) {
           setWorkflows(formattedWorkflows);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setError(
-            err.response?.status === 401 || err.response?.status === 403
-              ? "Please log in to view workflows."
-              : "Unable to load workflows. Check that the backend is running and try again."
+            "Unable to load workflows. Check that the backend is running and try again."
           );
         }
       } finally {
@@ -104,6 +114,137 @@ export default function Browse() {
 
   const hasFilters = search !== "" || category !== "All" || sort !== "Latest";
 
+  const content = (
+    <>
+      <section className="mb-10">
+        <div className="bg-flowdark-card border border-flowdark-border rounded-2xl p-4">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3">
+            <div className="flex items-center bg-flowdark-surface border border-flowdark-border rounded-xl px-4 focus-within:border-flowlime/50 transition">
+              <Search className="w-5 h-5 text-flowdark-muted shrink-0" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search workflows..."
+                className="w-full bg-transparent outline-none px-3 py-3 text-sm text-white placeholder:text-flowdark-muted"
+              />
+            </div>
+
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="bg-flowdark-surface border border-flowdark-border rounded-xl px-4 py-3 text-sm text-white outline-none hover:border-flowlime/50 transition cursor-pointer"
+            >
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {item === "All" ? "All Categories" : item}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="bg-flowdark-surface border border-flowdark-border rounded-xl px-4 py-3 text-sm text-white outline-none hover:border-flowlime/50 transition cursor-pointer"
+            >
+              <option value="Latest">Latest</option>
+              <option value="Price: Low to High">Price: Low to High</option>
+              <option value="Price: High to Low">Price: High to Low</option>
+            </select>
+          </div>
+
+          {hasFilters && (
+            <div className="flex items-center justify-between mt-4 pt-4 border-t border-flowdark-border">
+              <p className="text-xs text-flowdark-textSecondary">
+                Showing {filteredWorkflows.length} of {workflows.length} workflows
+              </p>
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1.5 text-xs font-medium text-flowdark-textSecondary hover:text-flowlime transition"
+              >
+                <X className="w-3.5 h-3.5" />
+                Clear filters
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="flex items-center justify-between mb-5">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-semibold text-white">
+            Available Workflows
+          </h2>
+          <p className="text-sm text-flowdark-textSecondary mt-1">
+            Choose a workflow and explore what it can automate.
+          </p>
+        </div>
+      </section>
+
+      {loading ? (
+        <section className="bg-flowdark-card border border-flowdark-border rounded-2xl py-16 px-6 text-center">
+          <p className="text-sm text-flowdark-textSecondary">Loading workflows...</p>
+        </section>
+      ) : error ? (
+        <section className="bg-flowdark-card border border-flowdark-border rounded-2xl py-16 px-6 text-center">
+          <h3 className="text-lg font-semibold text-white">Could not load workflows</h3>
+          <p className="mt-2 text-sm text-red-400">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-5 text-sm font-medium text-flowlime hover:underline"
+          >
+            Try again
+          </button>
+        </section>
+      ) : filteredWorkflows.length > 0 ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          {filteredWorkflows.map((workflow) => (
+            <WorkflowCard key={workflow.id} workflow={workflow} canViewDetails={isLoggedIn} />
+          ))}
+        </section>
+      ) : (
+        <section className="bg-flowdark-card border border-flowdark-border rounded-2xl py-16 px-6 text-center">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-flowdark-surface border border-flowdark-border flex items-center justify-center">
+            <Search className="w-5 h-5 text-flowdark-muted" />
+          </div>
+          <h3 className="mt-5 text-lg font-semibold text-white">
+            No workflows found
+          </h3>
+          <p className="mt-2 text-sm text-flowdark-textSecondary">
+            {workflows.length === 0
+              ? "There are no workflows in the database yet."
+              : "Try changing your search or category filter."}
+          </p>
+          {hasFilters && (
+            <button
+              onClick={clearFilters}
+              className="mt-5 text-sm font-medium text-flowlime hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
+        </section>
+      )}
+
+    </>
+  );
+
+  if (showSidebar) {
+    return (
+      <BuyerPageLayout
+        title="Browse Workflows"
+        description="Discover ready-to-use automation workflows that help you reduce repetitive tasks and save time."
+      >
+        <div className="mt-8">
+          <p className="mb-4 text-sm text-slate-500">
+            {filteredWorkflows.length} {filteredWorkflows.length === 1 ? "workflow found" : "workflows found"}
+          </p>
+          {content}
+        </div>
+      </BuyerPageLayout>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-flowdark text-flowdark-text">
       <Navbar />
@@ -140,115 +281,7 @@ export default function Browse() {
           </div>
         </section>
 
-        <section className="mb-10">
-          <div className="bg-flowdark-card border border-flowdark-border rounded-2xl p-4">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3">
-              <div className="flex items-center bg-flowdark-surface border border-flowdark-border rounded-xl px-4 focus-within:border-flowlime/50 transition">
-                <Search className="w-5 h-5 text-flowdark-muted shrink-0" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search workflows..."
-                  className="w-full bg-transparent outline-none px-3 py-3 text-sm text-white placeholder:text-flowdark-muted"
-                />
-              </div>
-
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="bg-flowdark-surface border border-flowdark-border rounded-xl px-4 py-3 text-sm text-white outline-none hover:border-flowlime/50 transition cursor-pointer"
-              >
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {item === "All" ? "All Categories" : item}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="bg-flowdark-surface border border-flowdark-border rounded-xl px-4 py-3 text-sm text-white outline-none hover:border-flowlime/50 transition cursor-pointer"
-              >
-                <option value="Latest">Latest</option>
-                <option value="Price: Low to High">Price: Low to High</option>
-                <option value="Price: High to Low">Price: High to Low</option>
-              </select>
-            </div>
-
-            {hasFilters && (
-              <div className="flex items-center justify-between mt-4 pt-4 border-t border-flowdark-border">
-                <p className="text-xs text-flowdark-textSecondary">
-                  Showing {filteredWorkflows.length} of {workflows.length} workflows
-                </p>
-                <button
-                  onClick={clearFilters}
-                  className="flex items-center gap-1.5 text-xs font-medium text-flowdark-textSecondary hover:text-flowlime transition"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  Clear filters
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-white">
-              Available Workflows
-            </h2>
-            <p className="text-sm text-flowdark-textSecondary mt-1">
-              Choose a workflow and explore what it can automate.
-            </p>
-          </div>
-        </section>
-
-        {loading ? (
-          <section className="bg-flowdark-card border border-flowdark-border rounded-2xl py-16 px-6 text-center">
-            <p className="text-sm text-flowdark-textSecondary">Loading workflows...</p>
-          </section>
-        ) : error ? (
-          <section className="bg-flowdark-card border border-flowdark-border rounded-2xl py-16 px-6 text-center">
-            <h3 className="text-lg font-semibold text-white">Could not load workflows</h3>
-            <p className="mt-2 text-sm text-red-400">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="mt-5 text-sm font-medium text-flowlime hover:underline"
-            >
-              Try again
-            </button>
-          </section>
-        ) : filteredWorkflows.length > 0 ? (
-          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            {filteredWorkflows.map((workflow) => (
-              <WorkflowCard key={workflow.id} workflow={workflow} />
-            ))}
-          </section>
-        ) : (
-          <section className="bg-flowdark-card border border-flowdark-border rounded-2xl py-16 px-6 text-center">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-flowdark-surface border border-flowdark-border flex items-center justify-center">
-              <Search className="w-5 h-5 text-flowdark-muted" />
-            </div>
-            <h3 className="mt-5 text-lg font-semibold text-white">
-              No workflows found
-            </h3>
-            <p className="mt-2 text-sm text-flowdark-textSecondary">
-              {workflows.length === 0
-                ? "There are no workflows in the database yet."
-                : "Try changing your search or category filter."}
-            </p>
-            {hasFilters && (
-              <button
-                onClick={clearFilters}
-                className="mt-5 text-sm font-medium text-flowlime hover:underline"
-              >
-                Clear filters
-              </button>
-            )}
-          </section>
-        )}
+        {content}
 
         <section className="mt-14 bg-flowdark-card border border-flowdark-border rounded-2xl p-8 md:p-10">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
@@ -281,7 +314,7 @@ export default function Browse() {
   );
 }
 
-function WorkflowCard({ workflow }) {
+function WorkflowCard({ workflow, canViewDetails }) {
   const title = workflow.title || workflow.name || "Workflow";
   return (
     <div className="group bg-flowdark-card border border-flowdark-border rounded-2xl overflow-hidden hover:border-flowlime/60 hover:-translate-y-1 transition-all duration-300 shadow-lg shadow-black/10">
@@ -309,9 +342,15 @@ function WorkflowCard({ workflow }) {
         <p className="mt-3 text-sm text-flowdark-textSecondary leading-6 min-h-[48px]">{workflow.description}</p>
         <div className="mt-5 pt-4 border-t border-flowdark-border flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-xs text-flowdark-muted"><Zap className="h-3.5 w-3.5 text-flowlime" /> Ready to use</span>
-          <Link to={`/workflow/${workflow.id}`} className="inline-flex items-center gap-2 rounded-lg border border-flowlime/60 px-3.5 py-2 text-sm font-medium text-white hover:bg-flowlime hover:text-black transition-all">
-            View Details <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {canViewDetails ? (
+            <Link to={`/workflow/${workflow.id}`} className="inline-flex items-center gap-2 rounded-lg border border-flowlime/60 px-3.5 py-2 text-sm font-medium text-white hover:bg-flowlime hover:text-black transition-all">
+              View Details <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <Link to="/login" title="Log in to see details and buy this workflow" className="inline-flex items-center gap-2 rounded-lg border border-flowdark-border px-3.5 py-2 text-sm font-medium text-flowdark-textSecondary hover:border-flowlime/60 hover:text-flowlime transition-all">
+              <Lock className="h-3.5 w-3.5" /> Log in to view
+            </Link>
+          )}
         </div>
       </div>
     </div>

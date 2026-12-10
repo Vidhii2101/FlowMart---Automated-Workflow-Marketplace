@@ -25,7 +25,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/workflow/:id" element={<WorkflowDetails />} />
+        <Route path="/workflow/:id" element={<ProtectedRoute><WorkflowDetails /></ProtectedRoute>} />
         
         <Route path="/dashboard" element={
           <ProtectedRoute role="buyer">

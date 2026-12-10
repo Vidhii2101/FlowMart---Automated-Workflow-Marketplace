@@ -8,7 +8,7 @@ from ..schemas.workflow import (
     WorkflowUpdate,
     WorkflowResponse
 )
-from ..auth_dependency import get_current_user, require_admin
+from ..auth_dependency import get_current_user, get_optional_user, require_admin
 
 
 router = APIRouter(
@@ -19,15 +19,15 @@ router = APIRouter(
 
 # -----------------------------------------
 # GET ALL WORKFLOWS
-# Buyer + Admin
+# Public (visitors + buyers see published only), admins see all
 # -----------------------------------------
 @router.get("/", response_model=list[WorkflowResponse])
 def get_workflows(
     db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
+    current_user=Depends(get_optional_user)
 ):
     query = db.query(Workflow)
-    if current_user.get("role") != "admin":
+    if not current_user or current_user.get("role") != "admin":
         query = query.filter(Workflow.status == "published")
     workflows = query.order_by(Workflow.id.desc()).all()
 
