@@ -105,7 +105,7 @@ CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 
 | Variable | Description |
 |----------|-------------|
-| `DATABASE_URL` | SQLAlchemy URL of the MySQL database. If unset, the app falls back to SQLite (`flowmart.db`). |
+| `DATABASE_URL` | SQLAlchemy URL of the MySQL database (required; only MySQL is supported), e.g. `mysql+pymysql://user:pass@host:3306/flowmart`. |
 | `SECRET_KEY` | Secret used to sign JWT tokens. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime (default `60`). |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID for Google sign-in (optional). |

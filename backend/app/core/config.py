@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "FlowMart API"
     environment: str = "development"
-    database_url: str = "sqlite:///./flowmart.db"
+    database_url: str  # required: MySQL only, e.g. mysql+pymysql://user:pass@host:3306/flowmart
     secret_key: str = "change-me-in-env"
     access_token_expire_minutes: int = 60
     google_client_id: Optional[str] = None
@@ -68,6 +68,13 @@ class Settings(BaseSettings):
     max_topup_credits: int = 10000
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
+
+    @field_validator("database_url")
+    @classmethod
+    def _require_mysql(cls, value: str) -> str:
+        if not value.startswith("mysql"):
+            raise ValueError("DATABASE_URL must be a MySQL URL, e.g. mysql+pymysql://user:pass@host:3306/flowmart")
+        return value
 
     def get_cors_origins(self) -> List[str]:
         try:
